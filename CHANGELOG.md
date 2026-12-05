@@ -8,15 +8,18 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - **Settings → Internet calls → Choose apps**: turn recording on or off per calling app. Apps
-  that are off are not recorded; apps not listed are recorded as before. Known calling apps show
-  when installed, any other app appears after its first internet call.
+  that are off are not recorded. Known calling apps show when installed, any other app appears
+  after its first internet call. Only apps that hold the Phone permission are listed.
 
 ### Changed
 
-- The app list only shows apps that hold the Phone permission, and an app turned off stays off for
-  the whole call even if you switch to another app.
+- An app turned off stays off for the whole call even if you switch to another app. A call from an
+  app without the Phone permission (a browser page, a video app) is not recorded either, since
+  such an app cannot be listed; a call whose app is not known is still recorded.
 - An internet call that is interrupted by a phone call and then resumes keeps the app it had, so a
   turned-off app is not recorded after the phone call ends.
+- The home screen and the dialer no longer count as the app of an internet call, so a call that
+  resumes after a phone call is not credited to the launcher.
 - The accessibility service now receives window-state events, only to learn which app is in the
   foreground (package name, no content). Still no internet permission.
 
