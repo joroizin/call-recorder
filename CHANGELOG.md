@@ -5,7 +5,13 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- **Settings → Storage → Recordings folder**: save recordings in a folder you choose, so other
+  apps and a computer can reach them. It is also offered in the setup checklist. It needs the
+  optional "all files access" permission; without it, or until a folder is chosen, recordings stay
+  in the app's private storage. Older recordings stay where they were. Still no internet
+  permission.
 
 ## 1.2 - 2026-12-02
 
