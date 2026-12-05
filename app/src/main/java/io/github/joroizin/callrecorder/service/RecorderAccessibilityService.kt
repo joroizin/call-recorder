@@ -1,5 +1,6 @@
 package io.github.joroizin.callrecorder.service
 
+import io.github.joroizin.callrecorder.ui.hasPhonePermission
 import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
@@ -44,8 +45,10 @@ data class ActiveRecording(
  * Android silences microphone capture for every normal app, but exempts an enabled accessibility
  * service that is in a foreground(-service) process state and captures with VOICE_RECOGNITION.
  *
- * The service handles no accessibility events. It watches the telephony call state and the audio
- * mode, and records for as long as a call is active.
+ * The only accessibility events it receives are window-state changes: the package name of the
+ * app that moves to the foreground, never any content. That tells it which app is making an
+ * internet call, so the user can choose per app whether such calls are recorded. Everything else
+ * it watches is the telephony call state and the audio mode, recording while a call is active.
  *
  * With "high quality recording" turned on and Shizuku running, a call is additionally captured
  * from the call audio itself (in the code: the "direct" take). The microphone recording still
@@ -95,6 +98,16 @@ class RecorderAccessibilityService : AccessibilityService() {
     private var telephonyCallback: CallStateCallback? = null
     private var modeListenerRegistered = false
 
+    /** The app in the foreground, from window-state events; null until the first event arrives. */
+    @Volatile
+    private var foregroundPackage: String? = null
+
+    /**
+     * The app that was in the foreground when the current internet call was first detected. It is
+     * fixed for the whole call: the user may switch apps afterwards and the call keeps going.
+     */
+    private var voipEpisodePackage: String? = null
+
     private var callState = TelephonyManager.CALL_STATE_IDLE
     private var ringStartedAt = 0L
     private var session: Session? = null
@@ -141,7 +154,28 @@ class RecorderAccessibilityService : AccessibilityService() {
     private val startRunnable = Runnable {
         val kind = pendingKind ?: return@Runnable
         pendingKind = null
-        if (session == null && wantedKind() == kind) startSession(kind)
+        if (session == null && wantedKind() == kind) {
+            if (kind == CallKind.VOIP) {
+                val pkg = voipEpisodePackage ?: foregroundPackage
+                if (pkg != null) {
+                    // Offer apps that make a call for selection in Settings, even a turned-off
+                    // one, so it can be turned back on there. Only apps with the Phone
+                    // permission are offered.
+                    if (hasPhonePermission(packageManager, pkg)) {
+                        app.settings.addVoipSeenApp(pkg)
+                    }
+                    if (pkg in app.settings.flow.value.voipDisabledApps) {
+                        DiagLog.log("internet call not recorded: $pkg is turned off in Settings")
+                        // Decided for the whole call, so a later app switch cannot change it.
+                        suppressedForThisCall = true
+                        return@Runnable
+                    }
+                }
+                // When no window event has arrived yet the calling app is unknown and the call
+                // is recorded, the behaviour before per-app selection existed.
+            }
+            startSession(kind)
+        }
     }
 
     private val stopRunnable = Runnable {
@@ -171,7 +205,20 @@ class RecorderAccessibilityService : AccessibilityService() {
         evaluate()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // Only TYPE_WINDOW_STATE_CHANGED is requested (see res/xml/accessibility_service.xml):
+        // the package name of the app moving to the foreground, never any content. That is how
+        // per-app internet-call selection knows which app a call belongs to.
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            val pkg = event.packageName?.toString()
+            // System UI, the keyboard and similar windows are not the calling app.
+            if (!pkg.isNullOrEmpty() && pkg != packageName && pkg != "android" &&
+                pkg != "com.android.systemui" && !pkg.contains("inputmethod")
+            ) {
+                foregroundPackage = pkg
+            }
+        }
+    }
 
     override fun onInterrupt() = Unit
 
@@ -261,7 +308,10 @@ class RecorderAccessibilityService : AccessibilityService() {
     /** Decides, after every state change, whether a recording should start or stop. */
     private fun evaluate() {
         val active = callActive()
-        if (!active) suppressedForThisCall = false
+        if (!active) {
+            suppressedForThisCall = false
+            voipEpisodePackage = null
+        }
         if (!phoneCallActive() && awaitingCallEnd.isNotEmpty()) {
             val now = System.currentTimeMillis()
             awaitingCallEnd.forEach { resolveCallInfo(it.id, it.anchor, now, attempt = 0) }
@@ -275,6 +325,7 @@ class RecorderAccessibilityService : AccessibilityService() {
             if (kind != null && !suppressedForThisCall) {
                 // The capture process takes a moment to start; begin as soon as a call is likely.
                 prewarmDirect()
+                if (kind == CallKind.VOIP && voipEpisodePackage == null) voipEpisodePackage = foregroundPackage
                 pendingKind = kind
                 // Internet calls are detected through the audio mode alone, which some apps flip
                 // briefly for other reasons, so wait a little longer before trusting it.
