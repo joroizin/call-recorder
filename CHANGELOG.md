@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The app list only shows apps that hold the Phone permission, and an app turned off stays off for
+  the whole call even if you switch to another app.
 - The accessibility service now receives window-state events, only to learn which app is in the
   foreground (package name, no content). Still no internet permission.
 
