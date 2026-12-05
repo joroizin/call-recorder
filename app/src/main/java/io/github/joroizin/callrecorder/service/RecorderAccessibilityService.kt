@@ -114,6 +114,22 @@ class RecorderAccessibilityService : AccessibilityService() {
     /** The turned-off internet call is skipped for as long as it lasts; phone calls are unaffected. */
     private var voipSkipped = false
 
+    /**
+     * A phone call came in during an internet call. The audio mode then bounces through several
+     * values, so the internet call's app and decision are kept until nothing has been going on
+     * for a while, instead of being dropped the moment the mode changes.
+     */
+    private var holdEpisode = false
+
+    private val episodeResetRunnable = Runnable {
+        if (!callActive()) {
+            DiagLog.log("internet call episode over (app=$voipEpisodePackage)")
+            voipEpisodePackage = null
+            voipSkipped = false
+            holdEpisode = false
+        }
+    }
+
     private var phoneWasActive = false
     private var phoneEndedAt = 0L
 
@@ -166,13 +182,22 @@ class RecorderAccessibilityService : AccessibilityService() {
         if (session == null && wantedKind() == kind) {
             if (kind == CallKind.VOIP) {
                 val pkg = voipEpisodePackage ?: foregroundPackage
+                DiagLog.log(
+                    "internet call: app=$pkg (episode=$voipEpisodePackage, foreground=$foregroundPackage, " +
+                        "last=$lastVoipPackage, skipped=$voipSkipped, turnedOff=${app.settings.flow.value.voipDisabledApps})"
+                )
                 if (pkg != null) {
                     // Offer apps that make a call for selection in Settings, even a turned-off
                     // one, so it can be turned back on there. Only apps with the Phone
                     // permission are offered.
-                    if (hasPhonePermission(packageManager, pkg)) {
-                        app.settings.addVoipSeenApp(pkg)
+                    if (!hasPhonePermission(packageManager, pkg)) {
+                        // Not a calling app (a browser page, a video app): never offered in
+                        // Settings, so it cannot be chosen and is not recorded.
+                        DiagLog.log("internet call not recorded: $pkg has no Phone permission")
+                        voipSkipped = true
+                        return@Runnable
                     }
+                    app.settings.addVoipSeenApp(pkg)
                     if (pkg in app.settings.flow.value.voipDisabledApps) {
                         DiagLog.log("internet call not recorded: $pkg is turned off in Settings")
                         // Decided for the whole call, so a later app switch cannot change it.
@@ -222,10 +247,27 @@ class RecorderAccessibilityService : AccessibilityService() {
             val pkg = event.packageName?.toString()
             // System UI, the keyboard and similar windows are not the calling app.
             if (!pkg.isNullOrEmpty() && pkg != packageName && pkg != "android" &&
-                pkg != "com.android.systemui" && !pkg.contains("inputmethod")
+                pkg != "com.android.systemui" && !pkg.contains("inputmethod") &&
+                !isHomeOrDialer(pkg)
             ) {
                 foregroundPackage = pkg
             }
+        }
+    }
+
+    /**
+     * The home screen and the dialer are where the user lands after leaving an app or ending a
+     * phone call, never the app of an internet call, so they must not take over its attribution.
+     */
+    private fun isHomeOrDialer(pkg: String): Boolean {
+        if (pkg.contains("dialer") || pkg.contains("incallui") || pkg == "com.android.server.telecom") {
+            return true
+        }
+        return try {
+            val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            packageManager.queryIntentActivities(home, 0).any { it.activityInfo?.packageName == pkg }
+        } catch (_: Exception) {
+            false
         }
     }
 
@@ -320,10 +362,18 @@ class RecorderAccessibilityService : AccessibilityService() {
         val phoneNow = phoneCallActive()
         if (phoneWasActive && !phoneNow) phoneEndedAt = System.currentTimeMillis()
         phoneWasActive = phoneNow
-        if (!active) {
+        if (phoneNow && (voipEpisodePackage != null || voipSkipped)) holdEpisode = true
+        if (active) {
+            main.removeCallbacks(episodeResetRunnable)
+        } else {
             suppressedForThisCall = false
-            voipEpisodePackage = null
-            voipSkipped = false
+            if (holdEpisode) {
+                main.removeCallbacks(episodeResetRunnable)
+                main.postDelayed(episodeResetRunnable, RESUME_WINDOW_MS)
+            } else {
+                voipEpisodePackage = null
+                voipSkipped = false
+            }
         }
         if (!phoneCallActive() && awaitingCallEnd.isNotEmpty()) {
             val now = System.currentTimeMillis()
