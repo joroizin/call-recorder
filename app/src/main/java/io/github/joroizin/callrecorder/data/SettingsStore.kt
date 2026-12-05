@@ -45,6 +45,8 @@ data class AppSettings(
     val separateChannels: Boolean = false,
     /** The user chose "Not now" for the optional setup items on the home screen. */
     val hideSetupHints: Boolean = false,
+    /** Absolute path of the folder recordings are saved to; null keeps them in private storage. */
+    val recordingsDir: String? = null,
 )
 
 class SettingsStore(context: Context) {
@@ -65,6 +67,7 @@ class SettingsStore(context: Context) {
             directCapture = prefs.getBoolean("directCapture", d.directCapture),
             separateChannels = prefs.getBoolean("separateChannels", d.separateChannels),
             hideSetupHints = prefs.getBoolean("hideSetupHints", d.hideSetupHints),
+            recordingsDir = prefs.getString("recordingsDir", null),
         )
     }
 
@@ -81,6 +84,7 @@ class SettingsStore(context: Context) {
             .putBoolean("directCapture", v.directCapture)
             .putBoolean("separateChannels", v.separateChannels)
             .putBoolean("hideSetupHints", v.hideSetupHints)
+            .putString("recordingsDir", v.recordingsDir)
             .apply()
         _flow.value = v
     }
