@@ -10,6 +10,11 @@ All notable changes to this project are documented here. The format follows
 - **Settings → Internet calls → Choose apps**: turn recording on or off per calling app. Apps
   that are off are not recorded. Known calling apps show when installed, any other app appears
   after its first internet call. Only apps that hold the Phone permission are listed.
+- **Settings → Storage → Recordings folder**: save recordings in a folder you choose, so other
+  apps and a computer can reach them. It is also offered in the setup checklist. It needs the
+  optional "all files access" permission; without it, or until a folder is chosen, recordings stay
+  in the app's private storage. Older recordings stay where they were. Still no internet
+  permission.
 
 ### Changed
 
