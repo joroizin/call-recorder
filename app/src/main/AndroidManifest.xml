@@ -10,8 +10,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Lets the per-app list check which installed apps hold the Phone permission. -->
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
     <!-- Optional: precise call start/end, and labelling recordings with number / contact name. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -21,8 +19,14 @@
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
 
     <!-- Only to tell "Shizuku is not installed" from "installed but not running" in Settings,
-         and to list installed calling apps for per-app internet-call selection. -->
+         and to list installed calling apps for per-app internet-call selection. Deliberately
+         a fixed list and NO QUERY_ALL_PACKAGES: the app cannot see what else is installed. -->
     <queries>
+        <!-- Which app is the home screen, so that it is never taken for the app of a call. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
