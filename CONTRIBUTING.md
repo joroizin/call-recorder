@@ -24,8 +24,9 @@ tried on very few phones. You do not need Shizuku to find out whether your phone
 
 Open a [bug report](https://github.com/joroizin/call-recorder/issues/new?template=bug_report.yml)
 and include the diagnostic log from **Settings → Diagnostic log → Copy**. The log contains only
-technical events (audio modes, call states, recorder results) and never phone numbers or names,
-but read it over before you post it.
+technical events (audio modes, call states, recorder results) and never phone numbers or names.
+For an internet call it does name the app that made the call, so read it over before you post
+it.
 
 **Never attach a call recording to an issue.** It contains other people's voices, and issues
 are public.
@@ -74,7 +75,7 @@ real call, and check the result in the diagnostic log.
 3. Follow the existing style: official Kotlin code style (`kotlin.code.style=official`), four
    spaces, and comments that explain *why* rather than *what*.
 4. Add or update unit tests when you change logic that can be tested off-device, such as
-   `GainProcessor`.
+   `GainProcessor` or `VoipAppSelection`.
 5. Run the three Gradle commands above and make sure they pass. CI runs the same ones.
 6. In the description, say what you changed, why, and which device and Android version you
    tested on.

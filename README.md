@@ -178,8 +178,8 @@ Android APIs; none of theirs is included.
   exemption above.
 - **Recordings are app-private.** They live in internal storage, are excluded from backups, and
   release builds are not debuggable, so they cannot be pulled over adb.
-- **The diagnostic log has no personal data.** It records audio modes, call states and recorder
-  results, never numbers or names.
+- **The diagnostic log has no numbers or names.** It records audio modes, call states and
+  recorder results, and for an internet call the app that made it.
 - **High quality recording is off unless you turn it on, and its privileged part is tiny.** The
   process
   that runs as the shell user only exists during a call. It reads call audio and writes it into
