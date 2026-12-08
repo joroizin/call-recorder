@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.3 - 2026-12-08
+
 ### Added
 
 - **Settings → Internet calls → Choose apps**: turn recording on or off per calling app. Apps
