@@ -38,7 +38,7 @@ data class AppSettings(
     val boost: Boost = Boost.MEDIUM,
     val maximizeCallVolume: Boolean = false,
     val bitrateKbps: Int = 64,
-    val re              tention: Retention = Retention.DAYS_90,
+    val retention: Retention = Retention.DAYS_90,
     /** Also capture phone calls from the call audio itself, through Shizuku, when it is running. */
     val directCapture: Boolean = false,
     /** Direct captures only: keep the two sides apart as a stereo file instead of mixing them. */
