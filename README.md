@@ -3,9 +3,9 @@
 [![CI](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An Android app that records phone calls automatically, without root. Recordings stay in the
-app's private storage and the app has **no internet permission**, so nothing can leave the phone
-unless you share it yourself.
+An Android app that records phone calls automatically, without root. Recordings stay on the
+phone (in the app's private storage or a folder you choose) and the app has **no internet
+permission**, so nothing can leave the phone unless you share it yourself.
 
 - No root needed; targets Android 12 and later
 - Starts when a call connects and stops when it ends
@@ -176,8 +176,11 @@ Android APIs; none of theirs is included.
   ([accessibility_service.xml](app/src/main/res/xml/accessibility_service.xml)), so Android gives
   it no window content. It exists only to qualify for the audio-policy
   exemption above.
-- **Recordings are app-private.** They live in internal storage, are excluded from backups, and
-  release builds are not debuggable, so they cannot be pulled over adb.
+- **Recordings are app-private unless you choose a folder.** They live in internal storage, are
+  excluded from backups, and release builds are not debuggable, so they cannot be pulled over
+  adb. In Settings you can instead pick a folder for new recordings: the system folder picker
+  grants the app access to that folder alone, no storage permission is needed, and your other
+  apps can read the recordings saved there.
 - **The diagnostic log has no numbers or names.** It records audio modes, call states and
   recorder results, and for an internet call the app that made it.
 - **High quality recording is off unless you turn it on, and its privileged part is tiny.** The
@@ -359,7 +362,8 @@ it plays a faint tone the way a calling app would and checks that the capture he
 - A recording interrupted by a crash or reboot is lost (the .m4a index is written at the end).
 - Internet-call recording (off by default) is triggered by the audio mode alone, so it also fires
   for video meetings and anything else that opens a voice-call audio session.
-- Recordings live in internal storage; use **Save copy** or **Share** to keep one elsewhere.
+- Recordings live in internal storage unless a folder is chosen in Settings → Storage; use
+  **Save copy** or **Share** to keep one elsewhere.
 - Automatic deletion is on by default: recordings older than 90 days are removed unless you
   change **Settings → Keep recordings for**. Saved copies are not affected.
 - The interface is English only for now.
