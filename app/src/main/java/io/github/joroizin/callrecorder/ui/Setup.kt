@@ -8,7 +8,6 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Environment
 import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.Settings
@@ -160,7 +159,6 @@ fun SetupCard(
         RecorderAccessibilityService.instance?.refreshCallbacks()
         onStatusChanged()
     }
-    val pickFolder = rememberFolderPicker(onStatusChanged)
     val request = { permissions: Array<String> ->
         requestedAt = SystemClock.elapsedRealtime()
         launcher.launch(permissions)
