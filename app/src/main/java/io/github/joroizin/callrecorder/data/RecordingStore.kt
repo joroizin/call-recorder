@@ -4,9 +4,16 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.media.MediaPlayer
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import androidx.core.content.FileProvider
+import io.github.joroizin.callrecorder.audio.RecordingOutput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
+import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -24,9 +31,37 @@ enum class Source {
     DIRECT,
 }
 
+/**
+ * A recording's audio, wherever it lives: the app's private storage or a document in the folder
+ * the user chose. The system folder picker grants access to that folder (a persisted permission
+ * on its tree URI), so no storage permission is needed for either.
+ */
+sealed interface RecordingFile {
+    /** File name shown to the user and suggested when a copy is saved. */
+    val displayName: String
+
+    val sizeBytes: Long
+
+    fun exists(): Boolean
+
+    fun openInput(): InputStream?
+
+    fun delete(): Boolean
+
+    /** Renames the underlying file; returns the new store reference, or null when it failed. */
+    fun renameTo(newName: String): String?
+
+    /** A URI another app can be granted read access to. */
+    fun shareUri(): Uri
+
+    /** Points a player at the audio. */
+    fun setDataSource(player: MediaPlayer)
+}
+
 data class Recording(
     val id: Long,
     val fileName: String,
+    val displayName: String,
     val startedAt: Long,
     val durationMs: Long,
     val kind: CallKind,
@@ -45,11 +80,108 @@ data class Recording(
 }
 
 /**
- * Recordings live in app-private internal storage (filesDir/recordings); nothing else on the
- * device can read them unless the user explicitly shares or exports one.
+ * Recordings live in app-private internal storage (filesDir/recordings) until the user picks a
+ * folder; from then on new recordings are written into it through the persisted folder-picker
+ * grant. The database's "file" column is a plain file name for private storage and a document
+ * URI for a chosen folder. Recordings made in a folder that was switched away from stay
+ * reachable: their grant is still held, so they are looked up there by name.
  */
-class RecordingStore(context: Context) {
-    val dir: File = File(context.filesDir, "recordings").apply { mkdirs() }
+class RecordingStore(
+    private val context: Context,
+    private val chosenTree: () -> String? = { null },
+    private val pastTrees: () -> Set<String> = { emptySet() },
+) {
+    /** Private storage: where recordings go until a folder is chosen, and where older ones stay. */
+    private val internalDir: File = File(context.filesDir, "recordings").apply { mkdirs() }
+
+    /** A private file in internal storage. */
+    private inner class InternalFile(private val file: File) : RecordingFile {
+        override val displayName: String get() = file.name
+        override val sizeBytes: Long get() = if (file.exists()) file.length() else 0L
+        override fun exists(): Boolean = file.exists()
+        override fun openInput(): InputStream? = runCatching { file.inputStream() }.getOrNull()
+        override fun delete(): Boolean = !file.exists() || file.delete()
+        override fun renameTo(newName: String): String? =
+            if (file.renameTo(File(file.parentFile, newName))) newName else null
+        override fun shareUri(): Uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        override fun setDataSource(player: MediaPlayer) = player.setDataSource(file.absolutePath)
+    }
+
+    /** A document in a folder the user picked, read and written through the folder's grant. */
+    private inner class SafDoc(private val doc: Uri) : RecordingFile {
+        private fun queryColumn(column: String): String? = runCatching {
+            context.contentResolver.query(doc, arrayOf(column), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+
+        override val displayName: String
+            get() = queryColumn(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                ?: doc.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+                ?: "recording.m4a"
+        override val sizeBytes: Long
+            get() = queryColumn(DocumentsContract.Document.COLUMN_SIZE)?.toLongOrNull() ?: 0L
+        override fun exists(): Boolean = queryColumn(DocumentsContract.Document.COLUMN_DISPLAY_NAME) != null
+        override fun openInput(): InputStream? =
+            runCatching { context.contentResolver.openInputStream(doc) }.getOrNull()
+        override fun delete(): Boolean = runCatching {
+            DocumentsContract.deleteDocument(context.contentResolver, doc)
+        }.getOrDefault(true)
+        override fun renameTo(newName: String): String? = runCatching {
+            DocumentsContract.renameDocument(context.contentResolver, doc, newName)?.toString()
+        }.getOrNull()
+        override fun shareUri(): Uri = doc
+        override fun setDataSource(player: MediaPlayer) = player.setDataSource(context, doc)
+    }
+
+    /** Finds a recording's file, whichever place it was saved in. */
+    private fun locate(ref: String): RecordingFile {
+        if (ref.startsWith("content://")) {
+            val doc = SafDoc(Uri.parse(ref))
+            if (doc.exists()) return doc
+            // The document is gone or its grant was lost; try the known folders by name.
+            findByName(doc.displayName)?.let { return it }
+            return doc
+        }
+        val internal = InternalFile(File(internalDir, ref))
+        if (internal.exists()) return internal
+        // Not private: written into a folder that has since been switched away from, by this or
+        // an earlier version of the app. The grant on that folder is still held, so look it up.
+        findByName(ref)?.let { return it }
+        return internal
+    }
+
+    /** Searches the current and previous folders for a file called [name]. */
+    private fun findByName(name: String?): RecordingFile? {
+        if (name.isNullOrEmpty()) return null
+        val trees = (listOfNotNull(chosenTree()) + pastTrees()).distinct()
+        for (tree in trees) {
+            findInTree(Uri.parse(tree), name)?.let { return SafDoc(it) }
+        }
+        return null
+    }
+
+    private fun findInTree(tree: Uri, name: String): Uri? = runCatching {
+        val children =
+            DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        context.contentResolver.query(
+            children,
+            arrayOf(
+                DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            ),
+            null,
+            null,
+            null,
+        )?.use { c ->
+            while (c.moveToNext()) {
+                if (c.getString(0) == name) {
+                    return@runCatching DocumentsContract.buildDocumentUriUsingTree(tree, c.getString(1))
+                }
+            }
+            null
+        }
+    }.getOrNull()
 
     private val db = Db(context.applicationContext)
     private val _recordings = MutableStateFlow<List<Recording>>(emptyList())
@@ -60,17 +192,58 @@ class RecordingStore(context: Context) {
         reload()
     }
 
-    fun fileOf(recording: Recording) = File(dir, recording.fileName)
+    fun fileOf(recording: Recording) = locate(recording.fileName)
 
-    /** Reserves a row and a file for a recording that is about to start. */
+    /** Reserves a row and a destination for a recording that is about to start. */
     @Synchronized
-    fun begin(startedAt: Long, kind: CallKind, source: Source = Source.MIC): Pair<Long, File> {
+    fun begin(startedAt: Long, kind: CallKind, source: Source = Source.MIC): Pair<Long, RecordingOutput> {
         val base = FILE_STAMP.format(Date(startedAt))
         var name = "$base.m4a"
         var n = 2
-        while (File(dir, name).exists()) name = "${base}_${n++}.m4a"
-        val id = db.writableDatabase.insertOrThrow(TABLE, null, ContentValues().apply {
-            put("file", name)
+        while (nameTaken(name)) name = "${base}_${n++}.m4a"
+
+        val tree = chosenTree()
+        if (tree != null) {
+            val created = runCatching { createInTree(Uri.parse(tree), name) }.getOrNull()
+            if (created != null) {
+                val (doc, pfd) = created
+                try {
+                    val id = insert(doc.toString(), startedAt, kind, source)
+                    return id to RecordingOutput(document = pfd)
+                } catch (e: Exception) {
+                    runCatching { pfd.close() }
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc) }
+                    throw e
+                }
+            }
+            DiagLog.log("the chosen recordings folder is not writable; recording to private storage")
+        }
+        val id = insert(name, startedAt, kind, source)
+        return id to RecordingOutput(file = File(internalDir, name))
+    }
+
+    private fun nameTaken(name: String): Boolean {
+        if (File(internalDir, name).exists()) return true
+        val tree = chosenTree() ?: return false
+        return findInTree(Uri.parse(tree), name) != null
+    }
+
+    private fun createInTree(tree: Uri, name: String): Pair<Uri, ParcelFileDescriptor>? {
+        val parent =
+            DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+        val doc = DocumentsContract.createDocument(context.contentResolver, parent, "audio/mp4", name)
+            ?: return null
+        val pfd = context.contentResolver.openFileDescriptor(doc, "w")
+        if (pfd == null) {
+            runCatching { DocumentsContract.deleteDocument(context.contentResolver, doc) }
+            return null
+        }
+        return doc to pfd
+    }
+
+    private fun insert(file: String, startedAt: Long, kind: CallKind, source: Source): Long =
+        db.writableDatabase.insertOrThrow(TABLE, null, ContentValues().apply {
+            put("file", file)
             put("started_at", startedAt)
             put("duration_ms", 0)
             put("kind", kind.name)
@@ -79,8 +252,6 @@ class RecordingStore(context: Context) {
             put("silenced", 0)
             put("source", source.name)
         })
-        return id to File(dir, name)
-    }
 
     @Synchronized
     fun finish(id: Long, durationMs: Long, silencedPercent: Int) {
@@ -103,8 +274,10 @@ class RecordingStore(context: Context) {
         }
         val label = sanitize(name ?: number)
         if (label.isNotEmpty()) {
-            val renamed = current.removeSuffix(".m4a") + "_$label.m4a"
-            if (File(dir, current).renameTo(File(dir, renamed))) values.put("file", renamed)
+            val from = locate(current)
+            val renamed = from.displayName.removeSuffix(".m4a") + "_$label.m4a"
+            val newRef = from.renameTo(renamed)
+            if (newRef != null) values.put("file", newRef)
         }
         db.writableDatabase.update(TABLE, values, "id = ?", arrayOf(id.toString()))
         reload()
@@ -133,7 +306,7 @@ class RecordingStore(context: Context) {
     }
 
     private fun deleteRow(id: Long) {
-        fileName(id)?.let { File(dir, it).delete() }
+        fileName(id)?.let { locate(it).delete() }
         db.writableDatabase.delete(TABLE, "id = ?", arrayOf(id.toString()))
     }
 
@@ -160,16 +333,18 @@ class RecordingStore(context: Context) {
         ).use { c ->
             while (c.moveToNext()) {
                 val file = c.getString(1)
+                val located = locate(file)
                 list += Recording(
                     id = c.getLong(0),
                     fileName = file,
+                    displayName = located.displayName,
                     startedAt = c.getLong(2),
                     durationMs = c.getLong(3),
                     kind = runCatching { CallKind.valueOf(c.getString(4)) }.getOrDefault(CallKind.PHONE),
                     direction = runCatching { Direction.valueOf(c.getString(5)) }.getOrDefault(Direction.UNKNOWN),
                     number = c.getString(6),
                     name = c.getString(7),
-                    sizeBytes = File(dir, file).length(),
+                    sizeBytes = located.sizeBytes,
                     silencedPercent = c.getInt(8),
                     source = runCatching { Source.valueOf(c.getString(9)) }.getOrDefault(Source.MIC),
                 )
