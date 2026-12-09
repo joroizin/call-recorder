@@ -18,7 +18,10 @@ val hasReleaseSigning = releaseStoreFile?.exists() == true
 
 android {
     namespace = "io.github.joroizin.callrecorder"
-    compileSdk = 37
+    // The minor version is needed: Compose 1.13 requires 37.1 or later.
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "io.github.joroizin.callrecorder"
