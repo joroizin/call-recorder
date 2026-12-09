@@ -169,6 +169,24 @@ fun SettingsScreen(
             }
 
             SectionTitle("Storage")
+            val pickFolder = rememberFolderPicker(onStatusChanged)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = pickFolder)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text("Recordings folder", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        treeLabel(settings.recordingsTree) ?: "Private app storage",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text("Change", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+            }
             RetentionRow(
                 current = settings.retention,
                 startTimes = recordings.map { it.startedAt },
@@ -187,9 +205,11 @@ fun SettingsScreen(
 
             SectionTitle("Privacy")
             Text(
-                "Recordings are stored in this app's private storage and never leave the phone unless you " +
-                    "share or save a copy. The app has no internet permission and is excluded from cloud backup. " +
-                    "Uninstalling the app deletes all recordings.",
+                "Recordings are stored in this app's private storage, or in the folder you choose " +
+                    "above, and never leave the phone unless you share or save a copy. The app has no " +
+                    "internet permission and is excluded from cloud backup. Uninstalling the app deletes " +
+                    "the recordings in its private storage; recordings in a folder you chose stay on " +
+                    "the phone.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp),
