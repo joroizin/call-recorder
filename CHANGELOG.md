@@ -7,20 +7,26 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Settings → Storage → Recordings folder**: save new recordings in a folder you choose, so
+  other apps and a computer can reach them. It is also offered in the setup checklist. No storage
+  permission is needed: the system folder picker grants the app access to just that folder, and
+  the grant is kept across restarts. Until a folder is chosen, recordings stay in the app's
+  private storage. Switching to another folder keeps the recordings made in the old one
+  reachable. Still no internet permission.
+
+## 1.3 - 2026-12-08
+
+### Added
+
 - **Settings → Internet calls → Choose apps**: turn recording on or off per calling app. Apps
-  that are off are not recorded. Known calling apps show when installed, any other app appears
-  after its first internet call. Only apps that hold the Phone permission are listed.
-- **Settings → Storage → Recordings folder**: save recordings in a folder you choose, so other
-  apps and a computer can reach them. It is also offered in the setup checklist. It needs the
-  optional "all files access" permission; without it, or until a folder is chosen, recordings stay
-  in the app's private storage. Older recordings stay where they were. Still no internet
-  permission.
+  that are off are not recorded; every other app is recorded as before, also one that is not
+  listed. Known calling apps show when installed, any other app appears after its first internet
+  call.
 
 ### Changed
 
-- An app turned off stays off for the whole call even if you switch to another app. A call from an
-  app without the Phone permission (a browser page, a video app) is not recorded either, since
-  such an app cannot be listed; a call whose app is not known is still recorded.
+- An app turned off stays off for the whole call even if you switch to another app. A call whose
+  app is not known is still recorded.
 - An internet call that is interrupted by a phone call and then resumes keeps the app it had, so a
   turned-off app is not recorded after the phone call ends.
 - The home screen and the dialer no longer count as the app of an internet call, so a call that

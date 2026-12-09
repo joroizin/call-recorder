@@ -10,7 +10,8 @@ import java.util.Locale
 
 /**
  * Small on-device event log (audio modes, call states, recorder results) so a failed recording
- * can be diagnosed without adb. Never contains phone numbers or contact names.
+ * can be diagnosed without adb. Never contains phone numbers or contact names. For an internet
+ * call it names the app the call was credited to.
  */
 object DiagLog {
     private const val TAG = "CallRec"

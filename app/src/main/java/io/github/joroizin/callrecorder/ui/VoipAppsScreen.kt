@@ -56,18 +56,6 @@ private val KNOWN_VOIP_APPS = linkedMapOf(
     "com.Slack" to "Slack",
 )
 
-private val PHONE_PERMISSIONS = listOf(
-    "android.permission.READ_PHONE_STATE",
-    "android.permission.CALL_PHONE",
-    "android.permission.READ_CALL_LOG",
-    "android.permission.ANSWER_PHONE_CALLS",
-    "android.permission.READ_PHONE_NUMBERS",
-)
-
-/** Whether the app has been granted any permission of the Phone group. */
-fun hasPhonePermission(pm: PackageManager, pkg: String): Boolean =
-    PHONE_PERMISSIONS.any { pm.checkPermission(it, pkg) == PackageManager.PERMISSION_GRANTED }
-
 private data class VoipAppEntry(
     val packageName: String,
     val label: String,
@@ -103,9 +91,9 @@ fun VoipAppsScreen(onBack: () -> Unit) {
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                "Calls from apps you turn off are not recorded. An app that is not listed is " +
-                    "recorded. Only apps that have the Phone permission are listed: installed " +
-                    "calling apps, and any other app after its first internet call.",
+                "Calls from apps you turn off are not recorded. Every other app is recorded, " +
+                    "also one that is not listed. The list shows the calling apps that are " +
+                    "installed, and any other app after its first internet call.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
@@ -163,7 +151,6 @@ private fun loadVoipApps(context: Context, seenApps: Set<String>): List<VoipAppE
     val pm = context.packageManager
     val entries = LinkedHashMap<String, VoipAppEntry>()
     for ((pkg, fallback) in KNOWN_VOIP_APPS) {
-        if (!hasPhonePermission(pm, pkg)) continue
         try {
             val info = pm.getApplicationInfo(pkg, 0)
             entries[pkg] = VoipAppEntry(
@@ -176,7 +163,7 @@ private fun loadVoipApps(context: Context, seenApps: Set<String>): List<VoipAppE
         }
     }
     for (pkg in seenApps.sorted()) {
-        if (pkg in entries || !hasPhonePermission(pm, pkg)) continue
+        if (pkg in entries) continue
         val label = try {
             pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString().ifBlank { pkg }
         } catch (_: PackageManager.NameNotFoundException) {

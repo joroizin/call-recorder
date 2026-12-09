@@ -10,6 +10,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Environment
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,6 +45,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.joroizin.callrecorder.R
 import io.github.joroizin.callrecorder.app
+import io.github.joroizin.callrecorder.data.DiagLog
 import io.github.joroizin.callrecorder.service.RecorderAccessibilityService
 
 data class SetupStatus(
@@ -51,14 +53,12 @@ data class SetupStatus(
     val accessibility: Boolean,
     val callDetails: Boolean,
     val notifications: Boolean,
-    /** All-files access, needed to write into a folder outside the app. */
-    val storage: Boolean = true,
     /** A recordings folder has been chosen. */
     val folder: Boolean = true,
 ) {
     /** Enough to record calls at all. */
     val ready: Boolean get() = microphone && accessibility
-    val complete: Boolean get() = ready && callDetails && notifications && storage && folder
+    val complete: Boolean get() = ready && callDetails && notifications && folder
 }
 
 private val CALL_DETAIL_PERMISSIONS = arrayOf(
@@ -74,8 +74,7 @@ fun readSetupStatus(context: Context): SetupStatus {
         accessibility = isAccessibilityServiceEnabled(context),
         callDetails = CALL_DETAIL_PERMISSIONS.all(::granted),
         notifications = granted(Manifest.permission.POST_NOTIFICATIONS),
-        storage = Environment.isExternalStorageManager(),
-        folder = context.app.settings.flow.value.recordingsDir != null,
+        folder = context.app.settings.flow.value.recordingsTree != null,
     )
 }
 
@@ -99,31 +98,39 @@ private fun openAppSettings(context: Context) {
     )
 }
 
-/** Turns the tree URI from the folder picker into a file path, e.g. primary:Recordings -> /storage/emulated/0/Recordings. */
-fun treeUriToPath(uri: Uri): String? {
-    val id = runCatching { android.provider.DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+/** A readable name for a picked folder, e.g. "Internal storage/Recordings". */
+fun treeLabel(tree: String?): String? {
+    val uri = tree?.let(Uri::parse) ?: return null
+    val id = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
     val volume = id.substringBefore(':')
-    val rest = id.substringAfter(':', "")
-    val root = if (volume == "primary") "/storage/emulated/0" else "/storage/$volume"
-    return if (rest.isEmpty()) root else "$root/$rest"
+    val path = id.substringAfter(':', "")
+    val where = if (volume == "primary") "Internal storage" else volume
+    return if (path.isEmpty()) where else "$where/$path"
 }
 
-private fun openAllFilesAccess(context: Context) {
-    val own = Uri.fromParts("package", context.packageName, null)
-    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, own)
-    runCatching { context.startActivity(intent) }.onFailure {
-        context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
-    }
-}
-
-/** Returns a function that opens the folder picker and saves the chosen folder as the recordings folder. */
+/**
+ * Returns a function that opens the system folder picker and saves the chosen folder as the
+ * recordings folder. The picker's grant is kept, so the app can write into that folder from
+ * then on without any storage permission; the previous folder stays reachable for its
+ * recordings.
+ */
 @Composable
 fun rememberFolderPicker(onChosen: () -> Unit): () -> Unit {
     val context = LocalContext.current
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        val path = uri?.let(::treeUriToPath)
-        if (path != null) {
-            context.app.settings.update { it.copy(recordingsDir = path) }
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+                .onFailure { DiagLog.log("could not keep the folder permission: $it") }
+            context.app.settings.update {
+                val old = it.recordingsTree
+                it.copy(
+                    recordingsTree = uri.toString(),
+                    recordingsPastTrees =
+                        if (old != null && old != uri.toString()) it.recordingsPastTrees + old
+                        else it.recordingsPastTrees,
+                )
+            }
             onChosen()
         }
     }
@@ -143,6 +150,7 @@ fun SetupCard(
     onDismiss: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val pickFolder = rememberFolderPicker(onStatusChanged)
     var requestedAt by remember { mutableLongStateOf(0L) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         // If Android answered "denied" instantly it never showed a dialog (the user chose
@@ -223,25 +231,17 @@ fun SetupCard(
                     onAction = { request(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) },
                 )
             }
-            if (showCompleted || !status.storage) {
-                SetupRow(
-                    done = status.storage,
-                    required = false,
-                    title = "Storage access",
-                    description = "Optional. Lets recordings be saved in a folder you can open from other " +
-                        "apps and from a computer. Turn on “Allow access to manage all files”. " +
-                        "Until then recordings stay in the app's private storage.",
-                    action = "Allow",
-                    onAction = { openAllFilesAccess(context) },
-                )
-            }
             if (showCompleted || !status.folder) {
                 SetupRow(
                     done = status.folder,
                     required = false,
                     title = "Recordings folder",
-                    description = "Optional. Choose where new recordings are saved" +
-                        (context.app.settings.flow.value.recordingsDir?.let { " (now: $it)" } ?: "") + ".",
+                    description = "Optional. Choose where new recordings are saved, so you can open them " +
+                        "from a file manager or a computer. No storage permission is needed; the app gets " +
+                        "access to just that folder. Recordings already made stay reachable when you switch " +
+                        "folders" +
+                        (treeLabel(context.app.settings.flow.value.recordingsTree)?.let { " (now: $it)" } ?: "") +
+                        ".",
                     action = "Choose folder",
                     onAction = pickFolder,
                 )
