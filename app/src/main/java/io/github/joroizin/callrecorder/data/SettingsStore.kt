@@ -45,6 +45,11 @@ data class AppSettings(
     val separateChannels: Boolean = false,
     /** The user chose "Not now" for the optional setup items on the home screen. */
     val hideSetupHints: Boolean = false,
+    /** Tree URI of the folder new recordings are saved to; null keeps them in private storage. */
+    val recordingsTree: String? = null,
+    /** Folders used before the current one. Their grants are still held, so recordings made
+     *  there stay reachable after switching folders. */
+    val recordingsPastTrees: Set<String> = emptySet(),
     /** Internet calls from these apps are not recorded. Empty: every app's calls are recorded. */
     val voipDisabledApps: Set<String> = emptySet(),
     /** Apps that have been seen making an internet call, listed in Settings for selection. */
@@ -69,6 +74,8 @@ class SettingsStore(context: Context) {
             directCapture = prefs.getBoolean("directCapture", d.directCapture),
             separateChannels = prefs.getBoolean("separateChannels", d.separateChannels),
             hideSetupHints = prefs.getBoolean("hideSetupHints", d.hideSetupHints),
+            recordingsTree = prefs.getString("recordingsTree", null),
+            recordingsPastTrees = prefs.getStringSet("recordingsPastTrees", null)?.toSet() ?: d.recordingsPastTrees,
             voipDisabledApps = prefs.getStringSet("voipDisabledApps", null)?.toSet() ?: d.voipDisabledApps,
             voipSeenApps = prefs.getStringSet("voipSeenApps", null)?.toSet() ?: d.voipSeenApps,
         )
@@ -87,6 +94,8 @@ class SettingsStore(context: Context) {
             .putBoolean("directCapture", v.directCapture)
             .putBoolean("separateChannels", v.separateChannels)
             .putBoolean("hideSetupHints", v.hideSetupHints)
+            .putString("recordingsTree", v.recordingsTree)
+            .putStringSet("recordingsPastTrees", v.recordingsPastTrees)
             .putStringSet("voipDisabledApps", v.voipDisabledApps)
             .putStringSet("voipSeenApps", v.voipSeenApps)
             .apply()
