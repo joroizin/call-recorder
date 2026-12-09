@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import java.io.File
+import io.github.joroizin.callrecorder.data.RecordingFile
 
 /** Plays one recording at a time; state is observable from Compose. */
 class PlayerController {
@@ -21,7 +21,7 @@ class PlayerController {
 
     private var player: MediaPlayer? = null
 
-    fun toggle(id: Long, file: File) {
+    fun toggle(id: Long, file: RecordingFile) {
         if (currentId == id && player != null) {
             if (isPlaying) pause() else resume()
             return
@@ -35,7 +35,7 @@ class PlayerController {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
             )
-            mp.setDataSource(file.path)
+            file.setDataSource(mp)
             mp.prepare()
             mp.setOnCompletionListener {
                 isPlaying = false
