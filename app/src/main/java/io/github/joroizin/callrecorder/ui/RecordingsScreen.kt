@@ -65,13 +65,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joroizin.callrecorder.R
 import io.github.joroizin.callrecorder.app
 import io.github.joroizin.callrecorder.data.CallKind
 import io.github.joroizin.callrecorder.data.Direction
 import io.github.joroizin.callrecorder.data.Recording
+import io.github.joroizin.callrecorder.data.RecordingFile
 import io.github.joroizin.callrecorder.data.Source
 import io.github.joroizin.callrecorder.service.ActiveRecording
 import io.github.joroizin.callrecorder.service.Notifications
@@ -80,7 +80,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,7 +122,7 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
                         context.contentResolver.openOutputStream(uri)!!.use { out ->
-                            app.store.fileOf(recording).inputStream().use { it.copyTo(out) }
+                            app.store.fileOf(recording).openInput()!!.use { it.copyTo(out) }
                         }
                     }.isSuccess
                 }
@@ -234,7 +233,7 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
                         onShare = { share(context, app.store.fileOf(recording)) },
                         onExport = {
                             pendingExport = recording
-                            exportLauncher.launch(recording.fileName)
+                            exportLauncher.launch(recording.displayName)
                         },
                         onDelete = { pendingDelete = recording },
                     )
@@ -307,7 +306,7 @@ private fun RecordingRow(
     recording: Recording,
     expanded: Boolean,
     player: PlayerController,
-    file: File,
+    file: RecordingFile,
     onToggleExpanded: () -> Unit,
     onShare: () -> Unit,
     onExport: () -> Unit,
@@ -404,7 +403,7 @@ private fun RecordingRow(
 }
 
 @Composable
-private fun PlayerBar(recording: Recording, player: PlayerController, file: File) {
+private fun PlayerBar(recording: Recording, player: PlayerController, file: RecordingFile) {
     val isCurrent = player.currentId == recording.id
     val playing = isCurrent && player.isPlaying
     val duration = (if (isCurrent && player.durationMs > 0) player.durationMs.toLong() else recording.durationMs)
@@ -447,11 +446,10 @@ private fun PlayerBar(recording: Recording, player: PlayerController, file: File
     }
 }
 
-private fun share(context: Context, file: File) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+private fun share(context: Context, file: RecordingFile) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("audio/mp4")
-        .putExtra(Intent.EXTRA_STREAM, uri)
+        .putExtra(Intent.EXTRA_STREAM, file.shareUri())
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     context.startActivity(Intent.createChooser(send, "Share recording"))
 }
