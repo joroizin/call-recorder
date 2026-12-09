@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -42,6 +43,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.joroizin.callrecorder.R
+import io.github.joroizin.callrecorder.app
+import io.github.joroizin.callrecorder.data.DiagLog
 import io.github.joroizin.callrecorder.service.RecorderAccessibilityService
 
 data class SetupStatus(
@@ -49,10 +52,12 @@ data class SetupStatus(
     val accessibility: Boolean,
     val callDetails: Boolean,
     val notifications: Boolean,
+    /** A recordings folder has been chosen. */
+    val folder: Boolean = true,
 ) {
     /** Enough to record calls at all. */
     val ready: Boolean get() = microphone && accessibility
-    val complete: Boolean get() = ready && callDetails && notifications
+    val complete: Boolean get() = ready && callDetails && notifications && folder
 }
 
 private val CALL_DETAIL_PERMISSIONS = arrayOf(
@@ -68,6 +73,7 @@ fun readSetupStatus(context: Context): SetupStatus {
         accessibility = isAccessibilityServiceEnabled(context),
         callDetails = CALL_DETAIL_PERMISSIONS.all(::granted),
         notifications = granted(Manifest.permission.POST_NOTIFICATIONS),
+        folder = context.app.settings.flow.value.recordingsTree != null,
     )
 }
 
@@ -91,6 +97,45 @@ private fun openAppSettings(context: Context) {
     )
 }
 
+/** A readable name for a picked folder, e.g. "Internal storage/Recordings". */
+fun treeLabel(tree: String?): String? {
+    val uri = tree?.let(Uri::parse) ?: return null
+    val id = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+    val volume = id.substringBefore(':')
+    val path = id.substringAfter(':', "")
+    val where = if (volume == "primary") "Internal storage" else volume
+    return if (path.isEmpty()) where else "$where/$path"
+}
+
+/**
+ * Returns a function that opens the system folder picker and saves the chosen folder as the
+ * recordings folder. The picker's grant is kept, so the app can write into that folder from
+ * then on without any storage permission; the previous folder stays reachable for its
+ * recordings.
+ */
+@Composable
+fun rememberFolderPicker(onChosen: () -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, flags) }
+                .onFailure { DiagLog.log("could not keep the folder permission: $it") }
+            context.app.settings.update {
+                val old = it.recordingsTree
+                it.copy(
+                    recordingsTree = uri.toString(),
+                    recordingsPastTrees =
+                        if (old != null && old != uri.toString()) it.recordingsPastTrees + old
+                        else it.recordingsPastTrees,
+                )
+            }
+            onChosen()
+        }
+    }
+    return { launcher.launch(null) }
+}
+
 /**
  * The setup checklist. With [showCompleted] it lists every item (settings screen); without it,
  * only what still needs attention (home screen).
@@ -104,6 +149,7 @@ fun SetupCard(
     onDismiss: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val pickFolder = rememberFolderPicker(onStatusChanged)
     var requestedAt by remember { mutableLongStateOf(0L) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         // If Android answered "denied" instantly it never showed a dialog (the user chose
@@ -181,6 +227,21 @@ fun SetupCard(
                         "and warns you if a call could not be recorded.",
                     action = "Allow",
                     onAction = { request(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) },
+                )
+            }
+            if (showCompleted || !status.folder) {
+                SetupRow(
+                    done = status.folder,
+                    required = false,
+                    title = "Recordings folder",
+                    description = "Optional. Choose where new recordings are saved, so you can open them " +
+                        "from a file manager or a computer. No storage permission is needed; the app gets " +
+                        "access to just that folder. Recordings already made stay reachable when you switch " +
+                        "folders" +
+                        (treeLabel(context.app.settings.flow.value.recordingsTree)?.let { " (now: $it)" } ?: "") +
+                        ".",
+                    action = "Choose folder",
+                    onAction = pickFolder,
                 )
             }
             if (onDismiss != null && status.ready && !status.complete) {
