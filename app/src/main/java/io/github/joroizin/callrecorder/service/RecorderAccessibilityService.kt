@@ -359,10 +359,13 @@ class RecorderAccessibilityService : AccessibilityService() {
         enterForeground(kind, now)
         acquireWakeLock()
 
-        val (id, file) = app.store.begin(now, kind)
-        val recorder = CallRecorder(this, file, settings.boost, settings.bitrateKbps * 1000)
+        val (id, output) = app.store.begin(now, kind)
+        val recorder = CallRecorder(this, output, settings.boost, settings.bitrateKbps * 1000)
         val micStarted = recorder.start()
-        if (!micStarted) app.store.delete(id)
+        if (!micStarted) {
+            output.close()
+            app.store.delete(id)
+        }
         val useDirect = shizuku == ShizukuAccess.State.READY
         if (!micStarted && !useDirect) {
             leaveForeground()
@@ -448,9 +451,9 @@ class RecorderAccessibilityService : AccessibilityService() {
                             // The call ended in the meantime; the capture process is shut down with the link.
                             session !== s -> runCatching { pipe.close() }
                             else -> {
-                                val (id, file) = app.store.begin(System.currentTimeMillis(), s.kind, Source.DIRECT)
+                                val (id, output) = app.store.begin(System.currentTimeMillis(), s.kind, Source.DIRECT)
                                 val recorder = DirectRecorder(
-                                    file = file,
+                                    output = output,
                                     bitratePerChannel = settings.bitrateKbps * 1000,
                                     separateChannels = settings.separateChannels,
                                     maxGainDb = if (settings.boost == Boost.OFF) 0f else DIRECT_MAX_GAIN_DB,
