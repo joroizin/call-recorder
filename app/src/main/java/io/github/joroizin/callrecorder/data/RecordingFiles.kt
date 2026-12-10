@@ -25,3 +25,7 @@ internal fun <T : Any> locateRecording(
     }
     return null
 }
+
+/** Only a complete listing from the granted folder can confirm an absent document. */
+internal fun folderListingConfirmsMissing(found: Boolean, loading: Boolean, error: CharSequence?): Boolean =
+    !found && !loading && error == null
