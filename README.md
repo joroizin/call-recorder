@@ -4,8 +4,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 An Android app that records phone calls automatically, without root. Recordings are saved to
-private storage by default, or to a folder you choose in Settings. The app has **no internet
-permission**, but a chosen folder may be on removable storage or synced by a cloud provider.
+private storage by default. The app has **no internet permission**, and nothing can leave the
+phone unless you share it yourself. The exception is a recordings folder you choose in Settings:
+it may be on removable storage or synced by a cloud provider.
 
 - No root needed; targets Android 12 and later
 - Starts when a call connects and stops when it ends
