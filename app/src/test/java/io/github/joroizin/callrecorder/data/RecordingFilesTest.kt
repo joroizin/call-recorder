@@ -1,7 +1,9 @@
 package io.github.joroizin.callrecorder.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecordingFilesTest {
@@ -51,5 +53,18 @@ class RecordingFilesTest {
         }
         assertNull(result)
         assertEquals(listOf("previous"), visited)
+    }
+
+    @Test fun completeFolderListingWithoutDocumentConfirmsAbsence() {
+        assertTrue(folderListingConfirmsMissing(found = false, loading = false, error = null))
+    }
+
+    @Test fun foundDocumentIsNotMissingEvenIfDeleteFailed() {
+        assertFalse(folderListingConfirmsMissing(found = true, loading = false, error = null))
+    }
+
+    @Test fun incompleteFolderListingCannotConfirmAbsence() {
+        assertFalse(folderListingConfirmsMissing(found = false, loading = true, error = null))
+        assertFalse(folderListingConfirmsMissing(found = false, loading = false, error = "offline"))
     }
 }
