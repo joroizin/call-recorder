@@ -21,17 +21,18 @@ class App : Application() {
         super.onCreate()
         DiagLog.init(this)
         settings = SettingsStore(this)
+        Notifications.createChannels(this)
         store = RecordingStore(
             this,
             { settings.flow.value.recordingsTree },
             { settings.flow.value.recordingsPastTrees },
             storageWorker,
+            { Notifications.recordingFolderFailed(this) },
         )
         storageWorker.execute {
             runCatching { store.removeUnfinished() }.onFailure { DiagLog.log("unfinished recording cleanup failed: $it") }
             purgeExpired()
         }
-        Notifications.createChannels(this)
         ShizukuAccess.init()
     }
 
