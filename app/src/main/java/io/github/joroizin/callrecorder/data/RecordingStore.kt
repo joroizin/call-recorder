@@ -84,6 +84,7 @@ class RecordingStore(
     private val chosenTree: () -> String?,
     private val pastTrees: () -> Set<String>,
     private val storageWorker: Executor,
+    private val onFolderSaveFailed: () -> Unit = {},
 ) {
     /** Capture always starts here, so a slow document provider cannot delay the microphone. */
     private val internalDir: File = File(context.filesDir, "recordings").apply { mkdirs() }
@@ -114,9 +115,44 @@ class RecordingStore(
                 ?: "recording.m4a"
         override fun openInput(): InputStream? =
             runCatching { context.contentResolver.openInputStream(doc) }.getOrNull()
-        override fun delete(): Boolean = runCatching {
-            DocumentsContract.deleteDocument(context.contentResolver, doc)
-        }.getOrDefault(false)
+        override fun delete(): Boolean = try {
+            DocumentsContract.deleteDocument(context.contentResolver, doc) || missingFromAccessibleTree()
+        } catch (_: SecurityException) {
+            false
+        } catch (_: Exception) {
+            missingFromAccessibleTree()
+        }
+
+        /** An empty document query alone is ambiguous. Confirm absence in the accessible folder. */
+        private fun missingFromAccessibleTree(): Boolean = try {
+            val resolver = context.contentResolver
+            val treeId = DocumentsContract.getTreeDocumentId(doc)
+            val documentId = DocumentsContract.getDocumentId(doc)
+            val hasGrant = resolver.persistedUriPermissions.any {
+                it.isReadPermission && it.isWritePermission && it.uri.authority == doc.authority &&
+                    DocumentsContract.isTreeUri(it.uri) && DocumentsContract.getTreeDocumentId(it.uri) == treeId
+            }
+            val idColumn = DocumentsContract.Document.COLUMN_DOCUMENT_ID
+            val root = DocumentsContract.buildDocumentUriUsingTree(doc, treeId)
+            val rootAccessible = hasGrant && resolver.query(root, arrayOf(idColumn), null, null, null)
+                ?.use { it.moveToFirst() && it.getString(0) == treeId } == true
+            if (!rootAccessible || documentId == treeId) false else {
+                val children = DocumentsContract.buildChildDocumentsUriUsingTree(doc, treeId)
+                resolver.query(children, arrayOf(idColumn), null, null, null)?.use { cursor ->
+                    val column = cursor.getColumnIndexOrThrow(idColumn)
+                    var found = false
+                    while (!found && cursor.moveToNext()) found = cursor.getString(column) == documentId
+                    val extras = cursor.extras
+                    folderListingConfirmsMissing(
+                        found = found,
+                        loading = extras.getBoolean(DocumentsContract.EXTRA_LOADING),
+                        error = extras.getCharSequence(DocumentsContract.EXTRA_ERROR),
+                    )
+                } ?: false
+            }
+        } catch (_: Exception) {
+            false
+        }
         override fun renameTo(newName: String): String? = runCatching {
             DocumentsContract.renameDocument(context.contentResolver, doc, newName)?.toString()
         }.getOrNull()
@@ -212,6 +248,8 @@ class RecordingStore(
         } catch (_: Exception) {
             created?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
             DiagLog.log("could not save to the chosen recordings folder; kept the recording in private storage")
+            runCatching(onFolderSaveFailed)
+                .onFailure { DiagLog.log("could not show the recording folder alert: $it") }
             return
         }
         if (!local.delete()) DiagLog.log("could not remove the private copy after saving to the chosen folder")
