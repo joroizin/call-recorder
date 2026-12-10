@@ -9,7 +9,9 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
@@ -35,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +45,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.github.joroizin.callrecorder.R
+import io.github.joroizin.callrecorder.app
+import io.github.joroizin.callrecorder.data.DiagLog
 import io.github.joroizin.callrecorder.service.RecorderAccessibilityService
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class SetupStatus(
     val microphone: Boolean,
@@ -89,6 +97,41 @@ private fun openAppSettings(context: Context) {
     context.startActivity(
         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
     )
+}
+
+/** A readable name for a picked folder, e.g. "Internal storage/Recordings". */
+fun treeLabel(tree: String?): String? {
+    val uri = tree?.let(Uri::parse) ?: return null
+    val id = runCatching { DocumentsContract.getTreeDocumentId(uri) }.getOrNull() ?: return null
+    val volume = id.substringBefore(':')
+    val path = id.substringAfter(':', "")
+    val where = if (volume == "primary") "Internal storage" else volume
+    return if (path.isEmpty()) where else "$where/$path"
+}
+
+/**
+ * Returns a function that opens the system folder picker and saves the chosen folder as the
+ * recordings folder. The picker's grant is kept, so the app can write into that folder from
+ * then on without any storage permission; the previous folder stays reachable for its
+ * recordings.
+ */
+@Composable
+fun rememberFolderPicker(): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(uri, flags)
+                    context.app.settings.setRecordingsFolder(uri.toString())
+                }.onFailure { DiagLog.log("could not keep the recordings folder permission") }.isSuccess
+            }
+            if (!saved) Toast.makeText(context, "Could not use this folder", Toast.LENGTH_SHORT).show()
+        }
+    }
+    return { launcher.launch(null) }
 }
 
 /**

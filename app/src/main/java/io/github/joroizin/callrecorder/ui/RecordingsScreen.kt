@@ -65,7 +65,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joroizin.callrecorder.R
 import io.github.joroizin.callrecorder.app
@@ -77,10 +76,10 @@ import io.github.joroizin.callrecorder.service.ActiveRecording
 import io.github.joroizin.callrecorder.service.Notifications
 import io.github.joroizin.callrecorder.service.RecorderAccessibilityService
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.Date
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,6 +99,26 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
     var pendingExport by remember { mutableStateOf<Recording?>(null) }
 
     val player = remember { PlayerController() }
+    var playbackLoad by remember { mutableStateOf<Job?>(null) }
+    val playRecording: (Recording) -> Unit = { recording ->
+        playbackLoad?.cancel()
+        if (!player.toggleCurrent(recording.id)) {
+            playbackLoad = scope.launch {
+                // Keep ownership in this coroutine even if the screen closes during provider I/O.
+                var descriptor: android.os.ParcelFileDescriptor? = null
+                try {
+                    withContext(Dispatchers.IO) {
+                        descriptor = runCatching { app.store.fileOf(recording)?.openForPlayback() }.getOrNull()
+                    }
+                    val opened = descriptor
+                    if (opened != null) player.play(recording.id, opened)
+                    else Toast.makeText(context, "Recording is unavailable", Toast.LENGTH_SHORT).show()
+                } finally {
+                    runCatching { descriptor?.close() }
+                }
+            }
+        }
+    }
     DisposableEffect(Unit) { onDispose { player.release() } }
     // A recording can disappear underneath the player when its retention period runs out.
     LaunchedEffect(recordings) {
@@ -123,7 +142,7 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
                 val ok = withContext(Dispatchers.IO) {
                     runCatching {
                         context.contentResolver.openOutputStream(uri)!!.use { out ->
-                            app.store.fileOf(recording).inputStream().use { it.copyTo(out) }
+                            app.store.fileOf(recording)?.openInput()!!.use { it.copyTo(out) }
                         }
                     }.isSuccess
                 }
@@ -227,14 +246,27 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
                         recording = recording,
                         expanded = expandedId == recording.id,
                         player = player,
-                        file = app.store.fileOf(recording),
+                        onPlay = { playRecording(recording) },
                         onToggleExpanded = {
                             expandedId = if (expandedId == recording.id) null else recording.id
                         },
-                        onShare = { share(context, app.store.fileOf(recording)) },
+                        onShare = {
+                            scope.launch {
+                                val uri = withContext(Dispatchers.IO) {
+                                    runCatching { app.store.fileOf(recording)?.shareUri() }.getOrNull()
+                                }
+                                if (uri != null) share(context, uri)
+                                else Toast.makeText(context, "Recording is unavailable", Toast.LENGTH_SHORT).show()
+                            }
+                        },
                         onExport = {
-                            pendingExport = recording
-                            exportLauncher.launch(recording.fileName)
+                            scope.launch {
+                                val name = withContext(Dispatchers.IO) { app.store.fileOf(recording)?.displayName }
+                                if (name != null) {
+                                    pendingExport = recording
+                                    exportLauncher.launch(name)
+                                } else Toast.makeText(context, "Recording is unavailable", Toast.LENGTH_SHORT).show()
+                            }
                         },
                         onDelete = { pendingDelete = recording },
                     )
@@ -250,9 +282,17 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
             text = { Text("The recording of ${recording.title} will be permanently deleted.") },
             confirmButton = {
                 TextButton(onClick = {
+                    playbackLoad?.cancel()
                     if (player.currentId == recording.id) player.release()
-                    app.store.delete(recording.id)
                     pendingDelete = null
+                    scope.launch {
+                        val deleted = withContext(Dispatchers.IO) {
+                            runCatching { app.store.delete(recording.id) }.getOrDefault(false)
+                        }
+                        if (!deleted) {
+                            Toast.makeText(context, "Could not delete recording. Its entry was kept.", Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } },
@@ -307,7 +347,7 @@ private fun RecordingRow(
     recording: Recording,
     expanded: Boolean,
     player: PlayerController,
-    file: File,
+    onPlay: () -> Unit,
     onToggleExpanded: () -> Unit,
     onShare: () -> Unit,
     onExport: () -> Unit,
@@ -379,7 +419,7 @@ private fun RecordingRow(
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
                 }
-                PlayerBar(recording, player, file)
+                PlayerBar(recording, player, onPlay)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(onClick = onShare) {
                         Icon(painterResource(R.drawable.ic_share), null, Modifier.size(18.dp))
@@ -404,7 +444,7 @@ private fun RecordingRow(
 }
 
 @Composable
-private fun PlayerBar(recording: Recording, player: PlayerController, file: File) {
+private fun PlayerBar(recording: Recording, player: PlayerController, onPlay: () -> Unit) {
     val isCurrent = player.currentId == recording.id
     val playing = isCurrent && player.isPlaying
     val duration = (if (isCurrent && player.durationMs > 0) player.durationMs.toLong() else recording.durationMs)
@@ -418,7 +458,7 @@ private fun PlayerBar(recording: Recording, player: PlayerController, file: File
     }.coerceIn(0f, duration.toFloat())
 
     Row(verticalAlignment = Alignment.CenterVertically) {
-        FilledIconButton(onClick = { player.toggle(recording.id, file) }) {
+        FilledIconButton(onClick = onPlay) {
             Icon(
                 painterResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play),
                 contentDescription = if (playing) "Pause" else "Play",
@@ -428,7 +468,7 @@ private fun PlayerBar(recording: Recording, player: PlayerController, file: File
         Slider(
             value = position,
             valueRange = 0f..duration.toFloat(),
-            enabled = isCurrent,
+            enabled = isCurrent && player.durationMs > 0,
             onValueChange = {
                 dragging = true
                 dragValue = it
@@ -447,8 +487,7 @@ private fun PlayerBar(recording: Recording, player: PlayerController, file: File
     }
 }
 
-private fun share(context: Context, file: File) {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+private fun share(context: Context, uri: android.net.Uri) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("audio/mp4")
         .putExtra(Intent.EXTRA_STREAM, uri)

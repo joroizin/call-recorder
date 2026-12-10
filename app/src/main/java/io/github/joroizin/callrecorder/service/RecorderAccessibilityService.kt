@@ -184,7 +184,7 @@ class RecorderAccessibilityService : AccessibilityService() {
         // place to enforce retention even when no call comes in and the app is never opened.
         purgeTask?.cancel(false)
         purgeTask = scheduler.scheduleWithFixedDelay(
-            { purgeExpired() }, PURGE_INTERVAL_HOURS, PURGE_INTERVAL_HOURS, TimeUnit.HOURS
+            { app.requestRetentionPurge() }, PURGE_INTERVAL_HOURS, PURGE_INTERVAL_HOURS, TimeUnit.HOURS
         )
         refreshCallbacks()
         evaluate()
@@ -362,7 +362,7 @@ class RecorderAccessibilityService : AccessibilityService() {
         val (id, file) = app.store.begin(now, kind)
         val recorder = CallRecorder(this, file, settings.boost, settings.bitrateKbps * 1000)
         val micStarted = recorder.start()
-        if (!micStarted) app.store.delete(id)
+        if (!micStarted) app.store.discardCapture(id)
         val useDirect = shizuku == ShizukuAccess.State.READY
         if (!micStarted && !useDirect) {
             leaveForeground()
@@ -535,7 +535,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                     app.store.finish(s.id, mic.durationMs, mic.silencedPercent)
                     kept += s.id
                 } else {
-                    app.store.delete(s.id)
+                    app.store.discardCapture(s.id)
                 }
             }
             if (take != null) {
@@ -543,7 +543,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                     app.store.finish(take.id, directStats.durationMs, 0)
                     kept += take.id
                 } else {
-                    app.store.delete(take.id)
+                    app.store.discardCapture(take.id)
                 }
             }
 
@@ -564,7 +564,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                     )
                 }
             }
-            purgeExpired()
+            app.requestRetentionPurge()
             main.post {
                 finalizing--
                 if (s.kind == CallKind.PHONE) {
@@ -580,14 +580,6 @@ class RecorderAccessibilityService : AccessibilityService() {
                 }
                 releaseLinkIfIdle()
             }
-        }
-    }
-
-    private fun purgeExpired() {
-        try {
-            app.purgeExpired()
-        } catch (e: Exception) {
-            DiagLog.log("retention purge failed: $e")
         }
     }
 

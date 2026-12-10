@@ -16,6 +16,7 @@ object Notifications {
     private const val CHANNEL_ALERTS = "alerts"
     const val ID_RECORDING = 1
     private const val ID_ALERT = 2
+    private const val ID_FOLDER_ALERT = 3
 
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -73,7 +74,16 @@ object Notifications {
     }
 
     /** Tells the user that a call was not (properly) recorded. */
-    fun alert(context: Context, title: String, text: String) {
+    fun alert(context: Context, title: String, text: String) =
+        showAlert(context, ID_ALERT, title, text)
+
+    /** The recording is safe; only the copy to the chosen folder failed. */
+    fun recordingFolderFailed(context: Context) = showAlert(
+        context, ID_FOLDER_ALERT, "Couldn't save to recordings folder",
+        "The recording was kept in private storage. Check your recordings folder in Settings.",
+    )
+
+    private fun showAlert(context: Context, id: Int, title: String, text: String) {
         val notification = Notification.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(R.drawable.ic_warning)
             .setContentTitle(title)
@@ -82,7 +92,7 @@ object Notifications {
             .setContentIntent(openApp(context))
             .setAutoCancel(true)
             .build()
-        context.getSystemService(NotificationManager::class.java).notify(ID_ALERT, notification)
+        context.getSystemService(NotificationManager::class.java).notify(id, notification)
     }
 
     private fun openApp(context: Context): PendingIntent = PendingIntent.getActivity(
