@@ -72,6 +72,13 @@ android {
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
+
+    // Leave out the encrypted dependency metadata that AGP adds to the APK signing block. Only
+    // Google Play can read it, and F-Droid and IzzyOnDroid flag APKs that carry it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
 }
 
 kotlin {

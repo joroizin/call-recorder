@@ -2,13 +2,33 @@
 
 [![CI](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/joroizin/call-recorder)](https://github.com/joroizin/call-recorder/releases/latest)
 
-An Android app that records phone calls automatically, without root. Recordings are saved to
-private storage by default. The app has **no internet permission**, and nothing can leave the
-phone unless you share it yourself. The exception is a recordings folder you choose in Settings:
-it may be on removable storage or synced by a cloud provider.
+**An open-source Android call recorder that works with no root and no extra app.** Install the
+APK, switch on one accessibility service, and every call is recorded automatically. Other
+open-source recorders need root ([BCR](https://github.com/chenxiaolong/BCR)) or the Shizuku app
+([ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder)); here Shizuku is an optional
+upgrade for clearer audio, not a requirement.
 
-- No root needed; targets Android 12 and later
+Recordings are saved to private storage by default. The app has **no internet permission**, and
+nothing can leave the phone unless you share it yourself. The exception is a recordings folder
+you choose in Settings: it may be on removable storage or synced by a cloud provider.
+
+## Quick start
+
+1. Download **CallRecorder-*version*.apk** from the
+   [latest release](https://github.com/joroizin/call-recorder/releases/latest).
+2. Install it. The most reliable way is from a computer: `adb install -r CallRecorder-1.3.apk`.
+   Installing on the phone itself also works on many devices ([details](#install)).
+3. Open the app and follow the setup checklist. It turns on the accessibility service and asks
+   for the microphone.
+
+Needs Android 12 or later. Not on Google Play, because Play policy does not allow the
+accessibility API to be used for call recording ([why](#how-it-works)).
+
+## Features
+
+- No root needed; Android 12 or later
 - Starts when a call connects and stops when it ends
 - Labels each recording with the number, contact name and call direction
 - Built-in player, search, share and "save a copy"
