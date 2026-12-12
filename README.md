@@ -1,8 +1,8 @@
 # Myna Call Recorder
 
-[![CI](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml)
+[![CI](https://github.com/joroizin/myna-call-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/joroizin/myna-call-recorder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/joroizin/call-recorder)](https://github.com/joroizin/call-recorder/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/joroizin/myna-call-recorder)](https://github.com/joroizin/myna-call-recorder/releases/latest)
 
 **Myna is an open-source Android call recorder that works with no root and no extra app.**
 Install the APK, switch on one accessibility service, and phone calls are recorded automatically.
@@ -28,7 +28,7 @@ you choose in Settings: it may be on removable storage or synced by a cloud prov
 ## Quick start
 
 1. Download **CallRecorder-*version*.apk** from the
-   [latest release](https://github.com/joroizin/call-recorder/releases/latest).
+   [latest release](https://github.com/joroizin/myna-call-recorder/releases/latest).
 2. Install it. The most reliable way is from a computer: `adb install -r CallRecorder-1.5.apk`.
    Installing on the phone itself also works on many devices ([details](#install)).
 3. Open the app and follow the setup checklist. It turns on the accessibility service and asks
@@ -237,7 +237,7 @@ Android APIs; none of theirs is included.
 ## Download
 
 Get the latest APK from the
-[Releases page](https://github.com/joroizin/call-recorder/releases/latest). There is nothing to
+[Releases page](https://github.com/joroizin/myna-call-recorder/releases/latest). There is nothing to
 compile. See [Install](#install) for how to get it onto the phone.
 
 Every release is signed with the same key. To check that an APK really comes from this project,

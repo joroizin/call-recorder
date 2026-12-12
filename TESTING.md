@@ -9,7 +9,7 @@ public.
 
 ## Before you start
 
-- Install the [latest release](https://github.com/joroizin/call-recorder/releases/latest) and
+- Install the [latest release](https://github.com/joroizin/myna-call-recorder/releases/latest) and
   follow the setup checklist in the app. The [README](README.md#install) explains how to install.
 - Call someone who knows the call is recorded and agrees to it. Recording calls is regulated, and
   many places require everyone's consent.
@@ -43,7 +43,7 @@ Do the ones that match how you use your phone.
 ## Send the report
 
 Open a
-[device report](https://github.com/joroizin/call-recorder/issues/new?template=device_report.yml).
+[device report](https://github.com/joroizin/myna-call-recorder/issues/new?template=device_report.yml).
 It asks for:
 
 - the phone model and the Android version, including the maker's skin (One UI, HyperOS, ...);
@@ -57,7 +57,7 @@ recorder results. It never contains phone numbers or names, but for an internet 
 calling app, so read it over before you post it.
 
 If the app crashed or did something clearly wrong, open a
-[bug report](https://github.com/joroizin/call-recorder/issues/new?template=bug_report.yml)
+[bug report](https://github.com/joroizin/myna-call-recorder/issues/new?template=bug_report.yml)
 instead.
 
 Thank you. This is a one-person project, and reports like yours are how it gets better.

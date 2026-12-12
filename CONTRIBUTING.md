@@ -12,7 +12,7 @@ By taking part you agree to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 The recording technique depends on Android audio-policy behaviour that phone makers can change,
 so the most valuable contribution is a compatibility report. Open a
-[device report](https://github.com/joroizin/call-recorder/issues/new?template=device_report.yml)
+[device report](https://github.com/joroizin/myna-call-recorder/issues/new?template=device_report.yml)
 with your phone model, Android version and whether calls were recorded, even if everything
 worked. [TESTING.md](TESTING.md) is a five-minute checklist of what to try.
 
@@ -22,7 +22,7 @@ tried on very few phones. You do not need Shizuku to find out whether your phone
 
 ### Report a bug
 
-Open a [bug report](https://github.com/joroizin/call-recorder/issues/new?template=bug_report.yml)
+Open a [bug report](https://github.com/joroizin/myna-call-recorder/issues/new?template=bug_report.yml)
 and include the diagnostic log from **Settings → Diagnostic log → Copy**. The log contains only
 technical events (audio modes, call states, recorder results) and never phone numbers or names.
 For an internet call it does name the app that made the call, so read it over before you post

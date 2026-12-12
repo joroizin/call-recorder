@@ -12,7 +12,7 @@ Only the latest release and the `main` branch receive fixes.
 **Please do not open a public issue for a security or privacy problem.**
 
 Report it privately through GitHub: go to the repository's
-[Security tab](https://github.com/joroizin/call-recorder/security) and choose
+[Security tab](https://github.com/joroizin/myna-call-recorder/security) and choose
 **Report a vulnerability**. This opens a private advisory that only the maintainer can see.
 
 Please include:
