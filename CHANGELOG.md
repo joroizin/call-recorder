@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.4 - 2026-12-12
+
 ### Added
 
 - **Settings → Storage → Recordings folder**: save new recordings in a folder you choose, so

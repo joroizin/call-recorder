@@ -1,0 +1,3 @@
+* New: save recordings in a folder you choose (Settings → Storage → Recordings folder), so other apps and a computer can reach them. No storage permission needed.
+* Until you choose a folder, recordings stay in private storage as before. If the folder cannot be written to, the recording is kept privately and you get a notification.
+* Still no internet permission.
