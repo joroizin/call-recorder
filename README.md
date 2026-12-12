@@ -18,7 +18,7 @@ you choose in Settings: it may be on removable storage or synced by a cloud prov
 
 1. Download **CallRecorder-*version*.apk** from the
    [latest release](https://github.com/joroizin/call-recorder/releases/latest).
-2. Install it. The most reliable way is from a computer: `adb install -r CallRecorder-1.4.apk`.
+2. Install it. The most reliable way is from a computer: `adb install -r CallRecorder-1.5.apk`.
    Installing on the phone itself also works on many devices ([details](#install)).
 3. Open the app and follow the setup checklist. It turns on the accessibility service and asks
    for the microphone.
@@ -233,7 +233,7 @@ Every release is signed with the same key. To check that an APK really comes fro
 compare its signing certificate with the fingerprint below:
 
 ```sh
-apksigner verify --print-certs CallRecorder-1.4.apk
+apksigner verify --print-certs CallRecorder-1.5.apk
 ```
 
 ```
@@ -249,7 +249,7 @@ This is the most reliable route. You need a computer with
 **USB debugging** (or **Wireless debugging**) switched on in the phone's developer options.
 
 ```sh
-adb install -r CallRecorder-1.4.apk
+adb install -r CallRecorder-1.5.apk
 ```
 
 Apps installed this way are normally exempt from Android's "restricted settings" block, and in
@@ -401,3 +401,6 @@ Bug reports, device compatibility reports and pull requests are welcome. Please 
 ## License
 
 [MIT](LICENSE) © Jonathan Roizin
+
+The app's typeface, Figtree, is bundled in the APK and is not downloaded at any point. It is
+licensed under the [SIL Open Font License](third_party/figtree/OFL.txt).
