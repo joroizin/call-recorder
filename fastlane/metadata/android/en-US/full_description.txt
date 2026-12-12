@@ -1,0 +1,27 @@
+Call Recorder records phone calls automatically, with no root and no extra app. It starts when a call connects and stops when it ends.
+
+<b>Features</b>
+<ul>
+<li>No root needed; Android 12 or later</li>
+<li>Labels each recording with the number, contact name and call direction</li>
+<li>Built-in player, search, share and "save a copy"</li>
+<li>Optional recording of internet calls (WhatsApp, Signal, Telegram and similar), with a per-app choice</li>
+<li>Automatic volume levelling so the quieter side of the call is audible</li>
+<li>Optional high quality recording through the free Shizuku app: both sides recorded from the call audio itself, also on a headset</li>
+<li>Old recordings deleted automatically after 90 days (configurable)</li>
+</ul>
+
+<b>Privacy</b>
+<ul>
+<li>No internet permission: the app cannot send anything anywhere</li>
+<li>Recordings stay in private storage unless you choose a folder</li>
+<li>No ads, no analytics</li>
+</ul>
+
+<b>How it works</b>
+Since Android 10, ordinary apps cannot capture audio during a call. Android makes one exception for an enabled accessibility service, and Call Recorder uses its accessibility service only for that. The service cannot read screen content and performs no actions; it only sees which app is in the foreground, so you can choose which apps' internet calls are recorded.
+
+In standard quality the app records the microphone, so the other person is quieter than you, and barely audible on a headset. High quality recording with Shizuku removes that limit.
+
+<b>Please note</b>
+Recording calls is regulated, and many places require the consent of everyone on the call. The app does not play a notice or ask for consent on your behalf. You are responsible for following the law where you and the other party are.
