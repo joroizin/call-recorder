@@ -14,6 +14,14 @@ Recordings are saved to private storage by default. The app has **no internet pe
 nothing can leave the phone unless you share it yourself. The exception is a recordings folder
 you choose in Settings: it may be on removable storage or synced by a cloud provider.
 
+<p align="center">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="18%" alt="The list of recordings, grouped by day">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="18%" alt="The “Recording call” banner during a call">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="18%" alt="A recording being played">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="18%" alt="Settings, in the dark theme">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="18%" alt="The setup checklist on first start">
+</p>
+
 ## Quick start
 
 1. Download **CallRecorder-*version*.apk** from the
