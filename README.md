@@ -5,10 +5,10 @@
 [![Latest release](https://img.shields.io/github/v/release/joroizin/call-recorder)](https://github.com/joroizin/call-recorder/releases/latest)
 
 **An open-source Android call recorder that works with no root and no extra app.** Install the
-APK, switch on one accessibility service, and every call is recorded automatically. Other
-open-source recorders need root ([BCR](https://github.com/chenxiaolong/BCR)) or the Shizuku app
-([ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder)); here Shizuku is an optional
-upgrade for clearer audio, not a requirement.
+APK, switch on one accessibility service, and phone calls are recorded automatically. The
+best-known open-source recorders need root ([BCR](https://github.com/chenxiaolong/BCR)) or the
+Shizuku app ([ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder)); here Shizuku is
+an optional upgrade for clearer audio, not a requirement.
 
 Recordings are saved to private storage by default. The app has **no internet permission**, and
 nothing can leave the phone unless you share it yourself. The exception is a recordings folder
