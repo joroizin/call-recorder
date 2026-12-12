@@ -5,7 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- **Silent recordings of some calls with high quality on.** Some phones carry certain phone
+  calls the way they carry internet calls, Wi-Fi calling on a Galaxy S23 Ultra for example. The
+  sound of such a call is not on the phone's call audio, and on that phone reading the call
+  audio anyway also silenced the microphone recording that was meant as the fallback. Myna now
+  leaves the call audio alone while a phone call is in that mode and records it in standard
+  quality. Ordinary phone calls are recorded in high quality as before.
 
 ## 1.6 - 2026-12-12
 

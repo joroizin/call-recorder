@@ -53,7 +53,11 @@ data class ActiveRecording(
  * With "high quality recording" turned on and Shizuku running, a call is additionally captured
  * from the call audio itself (in the code: the "direct" take). The microphone recording still
  * runs alongside as a safety net and is dropped at the end of the call once the direct one is
- * known to be good, so turning the option on can never cost a recording.
+ * known to be good, so that turning the option on does not cost a recording.
+ *
+ * The safety net is not independent of the direct capture on every phone: on some, the
+ * microphone goes silent while the phone's telephony audio is open. So the telephony audio is
+ * not read during a phone call that the phone carries some other way; see [phoneCaptureStep].
  */
 class RecorderAccessibilityService : AccessibilityService() {
 
@@ -75,8 +79,16 @@ class RecorderAccessibilityService : AccessibilityService() {
         val recorder: CallRecorder?,
         /** The user asked for direct capture for this kind of call. */
         val directWanted: Boolean,
+        /** The settings the recording started with. */
+        val settings: AppSettings,
     ) {
         val startedAt: Long = SystemClock.elapsedRealtime()
+
+        /** Where the direct capture stands; only acted on for phone calls. Main thread only. */
+        var capture = PhoneCapture.IDLE
+
+        /** The capture process was asked to let go of the call audio and has not answered yet. */
+        var releasing = false
 
         var savedCallVolume: Int? = null
 
@@ -128,6 +140,7 @@ class RecorderAccessibilityService : AccessibilityService() {
     private val modeListener = AudioManager.OnModeChangedListener { mode ->
         DiagLog.log("audio mode -> ${modeName(mode)}")
         evaluate()
+        session?.let { steerPhoneCapture(it) }
     }
 
     private inner class CallStateCallback : TelephonyCallback(), TelephonyCallback.CallStateListener {
@@ -373,12 +386,13 @@ class RecorderAccessibilityService : AccessibilityService() {
         }
 
         val anchor = if (kind == CallKind.PHONE && ringStartedAt > 0) ringStartedAt else now
-        val s = Session(id.takeIf { micStarted }, kind, anchor, recorder.takeIf { micStarted }, directWanted)
+        val s = Session(id.takeIf { micStarted }, kind, anchor, recorder.takeIf { micStarted }, directWanted, settings)
         session = s
         _active.value = ActiveRecording(kind, now)
         if (useDirect) {
-            startDirect(s, settings)
+            if (kind == CallKind.PHONE) steerPhoneCapture(s) else startDirect(s, settings)
         } else {
+            s.capture = PhoneCapture.OVER
             s.directProblem = when (shizuku) {
                 ShizukuAccess.State.NOT_INSTALLED -> "Shizuku is not installed"
                 ShizukuAccess.State.NOT_RUNNING ->
@@ -415,6 +429,7 @@ class RecorderAccessibilityService : AccessibilityService() {
      * happens in the background while the microphone recording is already running.
      */
     private fun startDirect(s: Session, settings: AppSettings) {
+        s.capture = PhoneCapture.OPENING
         val link = link
         if (link == null || !link.connect()) {
             directFailed(s, settings, "Shizuku could not be reached")
@@ -424,6 +439,12 @@ class RecorderAccessibilityService : AccessibilityService() {
             if (session !== s) return@whenConnected
             if (service == null) {
                 directFailed(s, settings, "the capture service did not start")
+                return@whenConnected
+            }
+            // The capture process can take seconds to come up, and the call may have left the
+            // telephony audio in the meantime. Then there is nothing to open.
+            if (leftTelephonyAudio(s)) {
+                holdDirect(s)
                 return@whenConnected
             }
             try {
@@ -447,6 +468,12 @@ class RecorderAccessibilityService : AccessibilityService() {
                             }
                             // The call ended in the meantime; the capture process is shut down with the link.
                             session !== s -> runCatching { pipe.close() }
+                            // The call left the telephony audio while the capture was being opened.
+                            leftTelephonyAudio(s) -> {
+                                runCatching { pipe.close() }
+                                holdDirect(s)
+                                requestRelease(s, service)
+                            }
                             else -> {
                                 val (id, file) = app.store.begin(System.currentTimeMillis(), s.kind, Source.DIRECT)
                                 val recorder = DirectRecorder(
@@ -459,6 +486,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                                 recorder.start(pipe)
                                 val delay = SystemClock.elapsedRealtime() - s.startedAt
                                 s.direct = DirectTake(id, recorder, service, delay)
+                                s.capture = PhoneCapture.RUNNING
                                 DiagLog.log("high quality: recording ($delay ms after the microphone)")
                                 showQuality(s, highQuality = true)
                             }
@@ -470,6 +498,95 @@ class RecorderAccessibilityService : AccessibilityService() {
             }
         }
     }
+
+    // ---- phone calls that are not on the telephony audio --------------------------------------
+
+    private fun callAudio(): CallAudio = when (audioManager.mode) {
+        AudioManager.MODE_IN_CALL -> CallAudio.TELEPHONY
+        AudioManager.MODE_IN_COMMUNICATION -> CallAudio.INTERNET
+        else -> CallAudio.NEITHER
+    }
+
+    /** True if a capture of [s] that is being opened should not be used after all. */
+    private fun leftTelephonyAudio(s: Session): Boolean =
+        s.kind == CallKind.PHONE &&
+            phoneCaptureStep(PhoneCapture.OPENING, callAudio(), s.recorder != null) == PhoneCaptureStep.RELEASE
+
+    /**
+     * Applies [phoneCaptureStep] to a phone call: called when its recording starts, after every
+     * change of the audio mode, and once the capture process has let go of the call audio.
+     */
+    private fun steerPhoneCapture(s: Session) {
+        if (session !== s || s.kind != CallKind.PHONE) return
+        // Both end in a call back here, or in a check of their own (see startDirect).
+        if (s.releasing || s.capture == PhoneCapture.OPENING) return
+        when (phoneCaptureStep(s.capture, callAudio(), s.recorder != null)) {
+            PhoneCaptureStep.OPEN -> {
+                if (s.capture == PhoneCapture.HELD) {
+                    DiagLog.log("high quality: the call is on the phone's call audio now")
+                    s.directProblem = null
+                }
+                startDirect(s, s.settings)
+            }
+            PhoneCaptureStep.HOLD -> holdDirect(s)
+            PhoneCaptureStep.RELEASE -> {
+                val take = s.direct ?: return
+                s.capture = PhoneCapture.OVER
+                s.directProblem = OFF_TELEPHONY_AUDIO
+                DiagLog.log(
+                    "high quality: stopped, the call left the phone's call audio " +
+                        "(audio mode ${modeName(audioManager.mode)}, microphone at ${micLevel(s)})"
+                )
+                // The stream ends without having been asked to, which the recorder reports as
+                // lost: the app and the notification go back to "standard quality", and what was
+                // captured so far is judged at the end of the call like any broken-off capture.
+                requestRelease(s, take.service)
+                raiseCallVolume(s, s.settings)
+            }
+            PhoneCaptureStep.NOTHING -> Unit
+        }
+    }
+
+    /** The call is recorded through the microphone until it is on the telephony audio, if ever. */
+    private fun holdDirect(s: Session) {
+        s.capture = PhoneCapture.HELD
+        s.directProblem = OFF_TELEPHONY_AUDIO
+        DiagLog.log(
+            "high quality: on hold, the call is not on the phone's call audio " +
+                "(audio mode ${modeName(audioManager.mode)})"
+        )
+        raiseCallVolume(s, s.settings)
+    }
+
+    /**
+     * Makes the capture process let go of the call audio in the middle of a call. That is a
+     * blocking call into the other process, so it gets a thread of its own.
+     */
+    private fun requestRelease(s: Session, service: IShellCapture) {
+        s.releasing = true
+        Thread({
+            try {
+                service.stop()
+            } catch (e: Exception) {
+                DiagLog.log("high quality: stop request failed: $e")
+            }
+            main.post {
+                s.releasing = false
+                if (session !== s) return@post
+                // Whether the microphone comes back once the telephony audio is closed decides
+                // if the rest of the call is recorded, and differs by phone: put it in the log.
+                main.postDelayed({
+                    if (session === s) {
+                        DiagLog.log("microphone $MIC_CHECK_DELAY_MS ms after the call audio was let go: ${micLevel(s)}")
+                    }
+                }, MIC_CHECK_DELAY_MS)
+                steerPhoneCapture(s)
+            }
+        }, "DirectRelease").apply { isDaemon = true }.start()
+    }
+
+    private fun micLevel(s: Session): String =
+        s.recorder?.recentLevelDb?.takeUnless { it.isNaN() }?.let { "%.1f dBFS".format(it) } ?: "unknown"
 
     /** Updates what the app and the notification say about the recording in progress. */
     private fun showQuality(s: Session, highQuality: Boolean) {
@@ -487,6 +604,7 @@ class RecorderAccessibilityService : AccessibilityService() {
     private fun directFailed(s: Session, settings: AppSettings, problem: String) {
         DiagLog.log("high quality: not available: $problem")
         s.directProblem = problem
+        s.capture = PhoneCapture.OVER
         if (s.recorder == null) {
             // Neither the microphone nor the call audio: there is nothing to record with.
             suppressedForThisCall = true
@@ -664,6 +782,11 @@ class RecorderAccessibilityService : AccessibilityService() {
         private const val MAX_CALL_MS = 6 * 60 * 60 * 1000L
         private const val PURGE_INTERVAL_HOURS = 6L
         private const val DIRECT_CONNECT_TIMEOUT_MS = 8_000L
+        private const val MIC_CHECK_DELAY_MS = 3_000L
+
+        /** Completes "High quality recording was not available: ..." in the notification. */
+        private const val OFF_TELEPHONY_AUDIO =
+            "this call did not go through the phone's call audio (as with Wi-Fi calling on some phones)"
 
         /** The call audio is already at a sensible level; this only evens out quiet speakers. */
         private const val DIRECT_MAX_GAIN_DB = 12f
