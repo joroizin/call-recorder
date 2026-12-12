@@ -5,7 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- The setup checklist and the README now say that "Allow restricted settings" only appears in
+  App info after you have tapped the greyed-out accessibility switch once.
 
 ## 1.6 - 2026-12-12
 
