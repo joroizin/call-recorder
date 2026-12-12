@@ -394,8 +394,9 @@ it plays a faint tone the way a calling app would and checks that the capture he
 
 ## Contributing
 
-Bug reports, device compatibility reports and pull requests are welcome. Please read
-[CONTRIBUTING.md](CONTRIBUTING.md) first. To report a security or privacy problem, follow
+Bug reports, device compatibility reports and pull requests are welcome. To test the app on your
+phone, follow the five-minute checklist in [TESTING.md](TESTING.md). Before a pull request, please
+read [CONTRIBUTING.md](CONTRIBUTING.md). To report a security or privacy problem, follow
 [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 ## License
