@@ -91,7 +91,7 @@ working or not, and it will be added here.
 | Device | Android | Standard quality | High quality | Report |
 | --- | --- | --- | --- | --- |
 | Google Pixel 10 Pro | 17 | Works | Works | The developer's phone |
-| Redmagic 12 Pro | 17 | Works for phone and internet calls. Two calls made with earphones were too quiet to hear | Not tested | [#16](https://github.com/joroizin/myna-call-recorder/issues/16) |
+| Redmagic 12 Pro | 17 | Works, for phone and internet calls | Not tested | [#16](https://github.com/joroizin/myna-call-recorder/issues/16) |
 
 "Works" means calls were recorded and both sides can be heard. In standard quality the other
 person is quieter than you ([why](#two-ways-to-record-standard-and-high-quality)).
