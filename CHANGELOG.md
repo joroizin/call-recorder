@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
   leaves the call audio alone while a phone call is in that mode and records it the way it
   records internet calls, or in standard quality where that does not work. Ordinary phone calls
   are recorded in high quality as before.
+- **High quality for internet calls did not start when the app asked for it.** Android refused
+  the recorder for what the calling app plays, so such calls were kept in standard quality. The
+  capture is now opened in a way Android accepts.
 
 ## 1.6 - 2026-12-12
 

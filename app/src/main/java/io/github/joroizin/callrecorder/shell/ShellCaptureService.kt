@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.Binder
 import android.os.ParcelFileDescriptor
 import android.os.Process
 import android.util.Log
@@ -58,7 +59,24 @@ class ShellCaptureService(context: Context?) : IShellCapture.Stub() {
     @Volatile
     private var error: String? = null
 
-    override fun start(mode: Int): ParcelFileDescriptor? = synchronized(lock) {
+    /**
+     * The app calls this from its own process, and for the length of that call Android treats
+     * this thread as acting for the app: permission checks made "for the caller" are answered
+     * for the app, which holds none of the shell's permissions. The audio policy behind
+     * [PlaybackCapture] makes such a check before it hands out its recorder, and gave none.
+     * So the capture is opened under this process's own identity. The service is only ever
+     * handed to this app.
+     */
+    override fun start(mode: Int): ParcelFileDescriptor? {
+        val caller = Binder.clearCallingIdentity()
+        try {
+            return synchronized(lock) { open(mode) }
+        } finally {
+            Binder.restoreCallingIdentity(caller)
+        }
+    }
+
+    private fun open(mode: Int): ParcelFileDescriptor? {
         stopLocked()
         error = null
         val context = shellContext ?: return fail("no context in the capture process")
@@ -76,7 +94,7 @@ class ShellCaptureService(context: Context?) : IShellCapture.Stub() {
         running = true
         thread = Thread({ pump(opened, out) }, "ShellCapture").apply { start() }
         Log.i(TAG, "capturing mode $mode, ${opened.format.describe}, as uid ${Process.myUid()}")
-        pipe[0]
+        return pipe[0]
     }
 
     override fun stop() = synchronized(lock) { stopLocked() }
