@@ -196,7 +196,7 @@ fun SetupCard(
                     required = true,
                     title = "Accessibility service",
                     description = "Required. Android blocks the microphone during calls for every app " +
-                        "except accessibility services. Find “Call Recorder” in the list and turn it on. " +
+                        "except accessibility services. Find “Myna” in the list and turn it on. " +
                         "The service is declared without screen access: it cannot read or control anything.",
                     action = "Open settings",
                     onAction = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },

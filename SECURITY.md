@@ -1,6 +1,6 @@
 # Security policy
 
-Call Recorder handles sensitive data: recordings of phone calls, phone numbers and contact names.
+Myna handles sensitive data: recordings of phone calls, phone numbers and contact names.
 Reports of security and privacy problems are taken seriously.
 
 ## Supported versions

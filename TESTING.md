@@ -1,4 +1,4 @@
-# Testing Call Recorder on your phone
+# Testing Myna on your phone
 
 Whether the app can record calls depends on the phone: makers change the part of Android it
 relies on. A report from your phone, working or not, tells everyone else with that model what to
@@ -18,7 +18,7 @@ public.
 
 1. Make a phone call of about 20 seconds, holding the phone to your ear. Both of you should say
    something.
-2. Hang up and open Call Recorder. Is the call in the list?
+2. Hang up and open Myna. Is the call in the list?
 3. Play it. Can you hear yourself? Can you hear the other person? In standard quality the other
    person is much quieter than you; that is expected. Silence is not.
 

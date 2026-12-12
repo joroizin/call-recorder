@@ -1,14 +1,17 @@
-# Call Recorder
+# Myna Call Recorder
 
 [![CI](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml/badge.svg)](https://github.com/joroizin/call-recorder/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/joroizin/call-recorder)](https://github.com/joroizin/call-recorder/releases/latest)
 
-**An open-source Android call recorder that works with no root and no extra app.** Install the
-APK, switch on one accessibility service, and phone calls are recorded automatically. The
-best-known open-source recorders need root ([BCR](https://github.com/chenxiaolong/BCR)) or the
-Shizuku app ([ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder)); here Shizuku is
-an optional upgrade for clearer audio, not a requirement.
+**Myna is an open-source Android call recorder that works with no root and no extra app.**
+Install the APK, switch on one accessibility service, and phone calls are recorded automatically.
+The best-known open-source recorders need root ([BCR](https://github.com/chenxiaolong/BCR)) or
+the Shizuku app ([ShizuCallRecorder](https://github.com/kitsumed/ShizuCallRecorder)); here Shizuku
+is an optional upgrade for clearer audio, not a requirement.
+
+Myna was formerly called Call Recorder. Releases up to 1.5 still carry that name, in the app and
+in the APK file name. The app ID has not changed, so newer versions install over them as updates.
 
 Recordings are saved to private storage by default. The app has **no internet permission**, and
 nothing can leave the phone unless you share it yourself. The exception is a recordings folder
@@ -169,7 +172,7 @@ USB cable. [Shizuku](https://github.com/RikkaApps/Shizuku) is an open-source app
 have started it through Android's wireless debugging, lets an app you approve run code as that
 shell user without a computer.
 
-Call Recorder uses that for one small class,
+Myna uses that for one small class,
 [ShellCaptureService](app/src/main/java/io/github/joroizin/callrecorder/shell/ShellCaptureService.kt).
 During a phone call it opens the `VOICE_UPLINK` and `VOICE_DOWNLINK` audio sources (your side and
 the other side, separately) and streams the raw audio to the app through a pipe. Levelling,
@@ -289,7 +292,7 @@ which **Settings → Recording quality → High quality recording** walks you th
 1. **Install Shizuku** from [its website](https://shizuku.rikka.app/download/) or Google Play.
 2. **Start Shizuku**: open it and follow "Start via Wireless debugging". This needs Wi-Fi and
    Android's developer options.
-3. **Allow Call Recorder** when Shizuku asks.
+3. **Allow Myna** when Shizuku asks.
 
 Things to know before you rely on it:
 

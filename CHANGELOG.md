@@ -5,7 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- **The app is now called Myna** (formerly Call Recorder). Only the name changed: the app ID is
+  the same, so the update installs over the old version and keeps recordings and settings. If
+  you turn the accessibility service on again, look for "Myna" in the list.
 
 ## 1.5 - 2026-12-12
 

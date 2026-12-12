@@ -110,7 +110,7 @@ fun SettingsScreen(
 
             SectionLabel("Recording quality")
             SectionText(
-                "Call Recorder can record a call in two ways. It always works in standard quality; high quality " +
+                "Myna can record a call in two ways. It always works in standard quality; high quality " +
                     "is an optional upgrade.",
                 Modifier.padding(bottom = 12.dp),
             )
@@ -292,7 +292,7 @@ fun DiagnosticsScreen(onBack: () -> Unit) {
             ScreenTopBar("Diagnostic log", onBack) {
                 TextButton(onClick = {
                     context.getSystemService(ClipboardManager::class.java)
-                        .setPrimaryClip(ClipData.newPlainText("Call Recorder log", text))
+                        .setPrimaryClip(ClipData.newPlainText("Myna log", text))
                     Toast.makeText(context, "Log copied", Toast.LENGTH_SHORT).show()
                 }) { Text("Copy", color = appColors.accentText) }
                 TextButton(onClick = {

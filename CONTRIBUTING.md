@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in Call Recorder. This is a small project maintained by one person in
+Thanks for your interest in Myna. This is a small project maintained by one person in
 their spare time, so replies can take a while, but issues and pull requests are read and
 appreciated.
 

@@ -344,7 +344,7 @@ class RecorderAccessibilityService : AccessibilityService() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             DiagLog.log("cannot record: RECORD_AUDIO not granted")
             suppressedForThisCall = true
-            Notifications.alert(this, "Call not recorded", "Microphone permission is missing. Open Call Recorder to grant it.")
+            Notifications.alert(this, "Call not recorded", "Microphone permission is missing. Open Myna to grant it.")
             return
         }
         val now = System.currentTimeMillis()
@@ -383,7 +383,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                 ShizukuAccess.State.NOT_INSTALLED -> "Shizuku is not installed"
                 ShizukuAccess.State.NOT_RUNNING ->
                     "Shizuku is not running. It has to be started again every time the phone restarts"
-                ShizukuAccess.State.NOT_ALLOWED -> "Shizuku has not been allowed to work for Call Recorder"
+                ShizukuAccess.State.NOT_ALLOWED -> "Shizuku has not been allowed to work for Myna"
                 else -> null
             }
             raiseCallVolume(s, settings)
@@ -552,7 +552,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                 keep.mic && !keep.direct && mic != null && mic.silencedPercent >= 50 -> Notifications.alert(
                     this,
                     "Recording is silent",
-                    "Android blocked the microphone during this call. Check that the Call Recorder accessibility service is still enabled.",
+                    "Android blocked the microphone during this call. Check that the Myna accessibility service is still enabled.",
                 )
                 s.directWanted && keep.mic && !keep.direct && directProblemNotified.add(s.kind) -> {
                     val problem = s.directProblem

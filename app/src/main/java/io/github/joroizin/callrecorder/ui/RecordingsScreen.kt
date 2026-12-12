@@ -212,7 +212,7 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
                         )
                     } else {
                         Text(
-                            "Call Recorder",
+                            "Myna",
                             style = MaterialTheme.typography.headlineMedium,
                             modifier = Modifier.padding(start = 8.dp),
                         )
