@@ -23,9 +23,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,14 +88,18 @@ fun QualityExplainer(modifier: Modifier = Modifier) {
 private fun MethodCard(title: String, tag: String, summary: String, picture: String, diagram: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = appColors.card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(
                     tag,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
@@ -105,7 +109,7 @@ private fun MethodCard(title: String, tag: String, summary: String, picture: Str
             }
             // The picture is one image to a screen reader, not a pile of loose labels.
             Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = picture }) { diagram() }
-            Text(summary, style = MaterialTheme.typography.bodySmall)
+            Text(summary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -162,11 +166,11 @@ private fun Node(
     result: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(if (person) 50 else 20)
+    val shape = RoundedCornerShape(if (person) 50 else 24)
     val container = when {
         result -> scheme.primaryContainer
         person -> Color.Transparent
-        else -> scheme.surfaceContainerLowest
+        else -> appColors.well
     }
     Column(
         modifier
@@ -274,7 +278,11 @@ fun HighQualitySetupCard(modifier: Modifier = Modifier) {
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = MaterialTheme.shapes.large,
+        colors = CardDefaults.cardColors(
+            containerColor = appColors.card,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(
@@ -348,7 +356,7 @@ private fun Step(done: Boolean, title: String, description: String, action: Stri
             Text(description, style = MaterialTheme.typography.bodySmall)
             if (action != null) {
                 Spacer(Modifier.height(8.dp))
-                FilledTonalButton(onClick = onAction) { Text(action) }
+                Button(onClick = onAction) { Text(action) }
             }
         }
     }
