@@ -56,11 +56,11 @@ accessibility API to be used for call recording ([why](#how-it-works)).
 > the other party are. Nothing in this repository is legal advice.
 
 > [!WARNING]
-> **This project was vibe-coded.** All of the code was written by an AI coding assistant, and I
-> have never read or reviewed it myself. It works on my phone, but treat it as unaudited
-> software: read the source before you trust it with anything that matters to you. That applies
-> most of all to high quality recording, the one part that runs with more rights than an
-> ordinary app.
+> **The code in this project was written by an AI coding assistant.** I have read parts of it,
+> and so have others, but it has not had a full code review or a security audit. I test every
+> release by hand before I publish it. Still, treat it as unaudited software: read the source
+> before you trust it with anything that matters to you. That applies most of all to high
+> quality recording, the one part that runs with more rights than an ordinary app.
 
 ## Status
 
