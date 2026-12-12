@@ -1,4 +1,4 @@
-Call Recorder records phone calls automatically, with no root and no extra app. It starts when a call connects and stops when it ends.
+Myna records phone calls automatically, with no root and no extra app. It starts when a call connects and stops when it ends.
 
 <b>Features</b>
 <ul>
@@ -19,7 +19,7 @@ Call Recorder records phone calls automatically, with no root and no extra app. 
 </ul>
 
 <b>How it works</b>
-Since Android 10, ordinary apps cannot capture audio during a call. Android makes one exception for an enabled accessibility service, and Call Recorder uses its accessibility service only for that. The service cannot read screen content and performs no actions; it only sees which app is in the foreground, so you can choose which apps' internet calls are recorded.
+Since Android 10, ordinary apps cannot capture audio during a call. Android makes one exception for an enabled accessibility service, and Myna uses its accessibility service only for that. The service cannot read screen content and performs no actions; it only sees which app is in the foreground, so you can choose which apps' internet calls are recorded.
 
 In standard quality the app records the microphone, so the other person is quieter than you, and barely audible on a headset. High quality recording with Shizuku removes that limit.
 

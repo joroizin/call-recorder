@@ -291,7 +291,7 @@ fun HighQualitySetupCard(modifier: Modifier = Modifier) {
             )
             Text(
                 "Android only lets the system itself read call audio. Shizuku is a free, open-source app " +
-                    "that lets Call Recorder do that with the same rights a computer has over a USB cable (adb).",
+                    "that lets Myna do that with the same rights a computer has over a USB cable (adb).",
                 style = MaterialTheme.typography.bodySmall,
             )
             Step(
@@ -311,8 +311,8 @@ fun HighQualitySetupCard(modifier: Modifier = Modifier) {
             )
             Step(
                 done = state == State.READY,
-                title = "3. Allow Call Recorder",
-                description = "Shizuku asks once whether Call Recorder may use it.",
+                title = "3. Allow Myna",
+                description = "Shizuku asks once whether Myna may use it.",
                 action = "Allow".takeIf { state == State.NOT_ALLOWED },
                 onAction = {
                     if (!ShizukuAccess.requestPermission()) {
@@ -328,7 +328,7 @@ fun HighQualitySetupCard(modifier: Modifier = Modifier) {
             )
             Text(
                 "Good to know: an app you allow in Shizuku gets far-reaching access to the phone, so only allow " +
-                    "apps you trust. Call Recorder uses it for one thing, reading call audio during a call.",
+                    "apps you trust. Myna uses it for one thing, reading call audio during a call.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
