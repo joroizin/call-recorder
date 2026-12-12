@@ -12,13 +12,13 @@ All notable changes to this project are documented here. The format follows
   picker grants the app access to just that folder, and the grant is kept across restarts. Until a
   folder is chosen, recordings stay in the app's private storage. Switching folders or going back
   to private storage only affects new recordings. Still no internet permission.
-- App store metadata in `fastlane/metadata/android/` (title, descriptions, changelog), read by
-  F-Droid and IzzyOnDroid.
+- App store metadata in `fastlane/metadata/android/` (title, descriptions, changelog), the
+  format F-Droid reads.
 
 ### Changed
 
 - Release APKs no longer carry the encrypted dependency metadata block that the Android Gradle
-  plugin adds for Google Play, which F-Droid and IzzyOnDroid flag.
+  plugin adds for Google Play and that only Google can read.
 - The README opens with a short summary and a quick start.
 
 ## 1.3 - 2026-12-08
