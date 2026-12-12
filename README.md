@@ -34,7 +34,8 @@ you choose in Settings: it may be on removable storage or synced by a cloud prov
 3. Open the app and follow the setup checklist. It turns on the accessibility service and asks
    for the microphone.
 
-Needs Android 12 or later. Not on Google Play, because Play policy does not allow the
+Needs Android 12 or later. Whether it records depends on the phone: see
+[Tested devices](#tested-devices). Not on Google Play, because Play policy does not allow the
 accessibility API to be used for call recording ([why](#how-it-works)).
 
 ## Features
@@ -79,6 +80,21 @@ user, which varies even more between devices than the default technique.
 The app is not on Google Play and cannot be: Play policy does not allow the accessibility API to
 be used for call recording. [Download the APK](#download) from the Releases page or
 [build it from source](#build).
+
+## Tested devices
+
+A phone that is not in this table has simply not been tested yet. Try it with the five-minute
+checklist in [TESTING.md](TESTING.md) and send a
+[device report](https://github.com/joroizin/myna-call-recorder/issues/new?template=device_report.yml),
+working or not, and it will be added here.
+
+| Device | Android | Standard quality | High quality | Report |
+| --- | --- | --- | --- | --- |
+| Google Pixel 10 Pro | 17 | Works | Works | The developer's phone |
+| Redmagic 12 Pro | 17 | Works for phone and internet calls. Two calls made with earphones were too quiet to hear | Not tested | [#16](https://github.com/joroizin/myna-call-recorder/issues/16) |
+
+"Works" means calls were recorded and both sides can be heard. In standard quality the other
+person is quieter than you ([why](#two-ways-to-record-standard-and-high-quality)).
 
 ## Two ways to record: standard and high quality
 
