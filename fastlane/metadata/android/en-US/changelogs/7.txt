@@ -1,0 +1,4 @@
+* The app is now called Myna (formerly Call Recorder). The update installs over the old version and keeps your recordings and settings.
+* New launcher icon: a myna cut out of the red record button.
+* If you turn the accessibility service on again, look for "Myna" in the list.
+* How calls are recorded has not changed. Still no internet permission.
