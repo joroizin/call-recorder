@@ -74,7 +74,7 @@ android {
     }
 
     // Leave out the encrypted dependency metadata that AGP adds to the APK signing block. Only
-    // Google can read it, and open-source app catalogues such as F-Droid flag APKs that carry it.
+    // Google can read it, so it is of no use outside Google Play.
     dependenciesInfo {
         includeInApk = false
         includeInBundle = false
