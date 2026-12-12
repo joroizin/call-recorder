@@ -5,6 +5,11 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- The setup checklist and the README now say that "Allow restricted settings" only appears in
+  App info after you have tapped the greyed-out accessibility switch once.
+
 ### Fixed
 
 - **Silent recordings of some calls with high quality on.** Some phones carry certain phone

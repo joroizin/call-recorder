@@ -200,8 +200,10 @@ fun SetupCard(
                         "The service is declared without screen access: it cannot read or control anything.",
                     action = "Open settings",
                     onAction = { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                    note = "If the switch is greyed out (“restricted setting”): open App info, tap ⋮ in the " +
-                        "top corner, choose “Allow restricted settings”, then try again.",
+                    // The ⋮ menu item only exists once Android has shown its "Restricted setting" message.
+                    note = "If the switch is greyed out (“restricted setting”): tap it once and close the " +
+                        "message. Then open App info, tap ⋮ in the top corner, choose “Allow restricted " +
+                        "settings”, and try again.",
                     secondaryAction = "App info",
                     onSecondaryAction = { openAppSettings(context) },
                 )

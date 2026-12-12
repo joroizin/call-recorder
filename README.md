@@ -292,8 +292,12 @@ testing adb also got past the Play Protect block described below.
 
 Open the downloaded APK and allow your browser or file manager to install apps when Android asks.
 Because the app was not installed from an app store, Android then greys out its accessibility
-toggle as a "restricted setting". To unlock it, open
-**App info → ⋮ → Allow restricted settings**.
+toggle as a "restricted setting". To unlock it:
+
+1. Tap the greyed-out toggle once and close the "Restricted setting" message. The menu in the
+   next step only appears after you have done this.
+2. Open **App info → ⋮ → Allow restricted settings**.
+3. Go back and turn the accessibility service on.
 
 > [!NOTE]
 > **If you see "App blocked to protect your device"**, you have hit Google Play Protect's enhanced
