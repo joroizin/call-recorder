@@ -35,9 +35,9 @@ Security and privacy problems should not go in public issues. See [SECURITY.md](
 
 ### Review the code
 
-The code was written by an AI coding assistant and has not been reviewed by a human (see the
-note in the [README](README.md)). Reading a file and reporting what looks wrong, risky or
-needlessly complicated is a real contribution, even without a fix.
+The code was written by an AI coding assistant. People have read parts of it, but it has not
+had a full review (see the note in the [README](README.md)). Reading a file and reporting what
+looks wrong, risky or needlessly complicated is a real contribution, even without a fix.
 
 ### Suggest a feature
 
