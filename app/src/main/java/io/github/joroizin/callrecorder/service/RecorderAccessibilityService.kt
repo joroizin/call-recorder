@@ -675,8 +675,9 @@ class RecorderAccessibilityService : AccessibilityService() {
      * Android decides which recorders really hear the microphone, and one that loses is fed
      * silence: if that were the calling app, the other person would stop hearing you. Android
      * reports a recorder it has silenced, so while such a capture runs this looks once a second,
-     * and gives the capture up for the rest of the call when a call microphone stays silenced.
-     * The call comes before its recording, which goes on in standard quality.
+     * and gives the capture up for the rest of the call when a call microphone stays silenced,
+     * be it the calling app's or the capture process's own (then you would be missing from the
+     * recording). The call comes before its recording, which goes on in standard quality.
      */
     private fun watchCallMicrophones(s: Session, id: Long, silencedLooks: Int = 0, seen: String? = null) {
         main.postDelayed({
@@ -696,12 +697,31 @@ class RecorderAccessibilityService : AccessibilityService() {
                     "(audio mode ${modeName(audioManager.mode)}, microphone at ${micLevel(s)})"
             )
             s.capture = PhoneCapture.OVER
-            s.directProblem = MICROPHONE_SILENCED
-            // As when a call leaves the audio its capture reads: the stream ends, the app and
-            // the notification go back to "standard quality", and the microphone recording is
-            // kept next to what was captured so far.
-            requestRelease(s, take.service)
+            s.directProblem = MICROPHONE_NOT_SHARED
             raiseCallVolume(s, s.settings)
+            if (SystemClock.elapsedRealtime() - s.startedAt - take.startDelayMs >= SWITCH_WINDOW_MS) {
+                // As when a call leaves the audio its capture reads: the stream ends, the app
+                // and the notification go back to "standard quality", and the microphone
+                // recording is kept next to what was captured so far.
+                requestRelease(s, take.service)
+                return@postDelayed
+            }
+            // A few seconds, which the microphone recording has as well: not worth a file.
+            s.direct = null
+            s.releasing = true
+            showQuality(s, highQuality = false)
+            Thread({
+                try {
+                    take.recorder.stop { take.service.stop() }
+                    app.store.discardCapture(take.id)
+                } catch (e: Exception) {
+                    DiagLog.log("high quality: could not drop the capture: $e")
+                }
+                main.post {
+                    s.releasing = false
+                    steerPhoneCapture(s)
+                }
+            }, "DirectDrop").apply { isDaemon = true }.start()
         }, MIC_WATCH_INTERVAL_MS)
     }
 
@@ -948,8 +968,8 @@ class RecorderAccessibilityService : AccessibilityService() {
         private const val OFF_TELEPHONY_AUDIO =
             "this call did not go through the phone's call audio (as with Wi-Fi calling on some phones)"
         private const val CHANGED_AUDIO = "the call changed the way its audio is carried part of the way through"
-        private const val MICROPHONE_SILENCED =
-            "on this phone it kept the call's microphone from being heard, so it was stopped for this call"
+        private const val MICROPHONE_NOT_SHARED =
+            "this phone did not let it use the microphone at the same time as the call"
 
         /** The call audio is already at a sensible level; this only evens out quiet speakers. */
         private const val DIRECT_MAX_GAIN_DB = 12f
