@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        The recording technique depends on Android behaviour that phone makers can change, so reports from any device are useful.
+        The recording technique depends on Android behaviour that phone makers can change, so reports from any device are useful. Not sure what to try? [TESTING.md](https://github.com/joroizin/call-recorder/blob/main/TESTING.md) is a five-minute checklist.
   - type: input
     id: device
     attributes:
