@@ -3,37 +3,24 @@ package io.github.joroizin.callrecorder.ui
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.joroizin.callrecorder.R
 import io.github.joroizin.callrecorder.app
 
 /** Well-known internet-calling apps, offered for selection when installed. */
@@ -62,7 +49,6 @@ private data class VoipAppEntry(
     val icon: ImageBitmap?,
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VoipAppsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -71,18 +57,7 @@ fun VoipAppsScreen(onBack: () -> Unit) {
     // Rebuilt when a new app has been seen making a call while this screen is open.
     val entries = remember(settings.voipSeenApps) { loadVoipApps(context, settings.voipSeenApps) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Internet calls: choose apps") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    Scaffold(topBar = { ScreenTopBar("Internet calls: choose apps", onBack) }) { padding ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -90,55 +65,33 @@ fun VoipAppsScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp)
         ) {
-            Text(
+            SectionText(
                 "Calls from apps you turn off are not recorded. Every other app is recorded, " +
                     "also one that is not listed. The list shows the calling apps that are " +
                     "installed, and any other app after its first internet call.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                Modifier.padding(top = 8.dp, bottom = 16.dp),
             )
             if (entries.isEmpty()) {
-                Text(
-                    "No calling apps found yet.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
-                )
+                SectionText("No calling apps found yet.", Modifier.padding(vertical = 16.dp))
+            } else {
+                GroupCard {
+                    entries.forEach { entry ->
+                        SwitchRow(
+                            title = entry.label,
+                            description = entry.packageName,
+                            checked = entry.packageName !in settings.voipDisabledApps,
+                            leading = {
+                                if (entry.icon != null) {
+                                    Image(entry.icon, contentDescription = null, modifier = Modifier.size(40.dp))
+                                } else {
+                                    Spacer(Modifier.size(40.dp))
+                                }
+                            },
+                        ) { enabled -> store.setVoipAppEnabled(entry.packageName, enabled) }
+                    }
+                }
             }
-            entries.forEach { entry ->
-                VoipAppRow(
-                    entry = entry,
-                    enabled = entry.packageName !in settings.voipDisabledApps,
-                ) { enabled -> store.setVoipAppEnabled(entry.packageName, enabled) }
-            }
         }
-    }
-}
-
-@Composable
-private fun VoipAppRow(entry: VoipAppEntry, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { onChange(!enabled) }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (entry.icon != null) {
-            Image(entry.icon, contentDescription = null, modifier = Modifier.size(40.dp))
-        } else {
-            Spacer(Modifier.size(40.dp))
-        }
-        Column(Modifier.weight(1f).padding(start = 16.dp, end = 16.dp)) {
-            Text(entry.label, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                entry.packageName,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = enabled, onCheckedChange = onChange)
     }
 }
 

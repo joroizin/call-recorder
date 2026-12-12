@@ -7,6 +7,22 @@ All notable changes to this project are documented here. The format follows
 
 Nothing yet.
 
+## 1.5 - 2026-12-12
+
+### Changed
+
+- **New look.** The app has its own design in light and dark, instead of taking its colours from
+  the phone's wallpaper. Recordings are grouped into one card per day with the call's length at
+  the end of each row, the player is slimmer, and settings are grouped into cards. How calls are
+  recorded has not changed.
+- The app's text is set in Figtree, an open typeface (SIL Open Font License) that is bundled in
+  the APK. Nothing is downloaded: the app still has no internet permission.
+
+### Fixed
+
+- The "Recording call" banner is brought into view when a call starts while the list is open.
+  Before, it could be added above the top of the list, out of sight.
+
 ## 1.4 - 2026-12-12
 
 ### Added

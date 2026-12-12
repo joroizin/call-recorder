@@ -26,9 +26,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -163,9 +163,11 @@ fun SetupCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = if (status.ready) MaterialTheme.colorScheme.surfaceContainerHigh
-            else MaterialTheme.colorScheme.errorContainer
+            containerColor = if (status.ready) appColors.card else MaterialTheme.colorScheme.errorContainer,
+            contentColor = if (status.ready) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onErrorContainer,
         ),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -227,7 +229,9 @@ fun SetupCard(
                 )
             }
             if (onDismiss != null && status.ready && !status.complete) {
-                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Not now") }
+                TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                    Text("Not now", color = appColors.accentText)
+                }
             }
         }
     }
@@ -274,10 +278,12 @@ private fun SetupRow(
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FilledTonalButton(onClick = onAction) { Text(action) }
+                    Button(onClick = onAction) { Text(action) }
                     if (secondaryAction != null) {
                         Spacer(Modifier.width(8.dp))
-                        TextButton(onClick = onSecondaryAction) { Text(secondaryAction) }
+                        TextButton(onClick = onSecondaryAction) {
+                            Text(secondaryAction, color = appColors.accentText)
+                        }
                     }
                 }
             }
