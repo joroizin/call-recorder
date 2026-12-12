@@ -14,7 +14,8 @@ The recording technique depends on Android audio-policy behaviour that phone mak
 so the most valuable contribution is a compatibility report. Open a
 [device report](https://github.com/joroizin/myna-call-recorder/issues/new?template=device_report.yml)
 with your phone model, Android version and whether calls were recorded, even if everything
-worked. [TESTING.md](TESTING.md) is a five-minute checklist of what to try.
+worked. [TESTING.md](TESTING.md) is a five-minute checklist of what to try. Reports are added
+to the [Tested devices](README.md#tested-devices) table in the README.
 
 Reports about the optional high quality recording are especially useful, because it has been
 tried on very few phones. You do not need Shizuku to find out whether your phone supports it: the
