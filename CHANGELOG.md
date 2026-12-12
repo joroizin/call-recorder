@@ -16,7 +16,9 @@ All notable changes to this project are documented here. The format follows
   are recorded in high quality as before.
 - **High quality for internet calls did not start when the app asked for it.** Android refused
   the recorder for what the calling app plays, so such calls were kept in standard quality. The
-  capture is now opened in a way Android accepts.
+  capture is now opened in a way Android accepts, and it records the microphone next to the
+  calling app instead of competing with it. The microphone recording is kept as well whenever
+  your voice is not in the high quality one.
 
 ## 1.6 - 2026-12-12
 
