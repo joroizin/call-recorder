@@ -7,10 +7,23 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **WhatsApp and similar calls are internet calls on every phone.** On some phones, a Galaxy S23
+  Ultra for example, calling apps hand their calls to Android, and Myna took such a call for a
+  phone call. It is now an internet call there as well: it is recorded when **Record
+  automatically → Internet calls** is on, follows your choice of apps, and is listed as an
+  internet call instead of "Unknown number". If you rely on these recordings on such a phone,
+  check that Internet calls is turned on.
 - **The app's name on the phone is now "Myna Call Recorder"** (it was "Myna"): under the icon, in
   the phone's app list and in Android's accessibility settings. If you forget the name, a search
   for "call recorder" on the phone now finds the app. Inside the app the title is still "Myna".
   The app ID is the same, so the update installs over the old version.
+
+### Fixed
+
+- **A recording could carry the name and number of the call before it.** A call that is not in
+  the call log, such as a WhatsApp call, was given the details of a phone call that started up
+  to a minute and a half earlier. Details are now only taken from a call log entry that belongs
+  to the recorded call.
 
 ## 1.7 - 2026-12-13
 
