@@ -29,7 +29,7 @@ you choose in Settings: it may be on removable storage or synced by a cloud prov
 
 1. Download **Myna-*version*.apk** from the
    [latest release](https://github.com/joroizin/myna-call-recorder/releases/latest).
-2. Install it. The most reliable way is from a computer: `adb install -r Myna-1.7.apk`.
+2. Install it. The most reliable way is from a computer: `adb install -r Myna-1.8.apk`.
    Installing on the phone itself also works on many devices ([details](#install)).
 3. Open the app and follow the setup checklist. It turns on the accessibility service and asks
    for the microphone.
@@ -302,7 +302,7 @@ Every release is signed with the same key. To check that an APK really comes fro
 compare its signing certificate with the fingerprint below:
 
 ```sh
-apksigner verify --print-certs Myna-1.7.apk
+apksigner verify --print-certs Myna-1.8.apk
 ```
 
 ```
@@ -318,7 +318,7 @@ This is the most reliable route. You need a computer with
 **USB debugging** (or **Wireless debugging**) switched on in the phone's developer options.
 
 ```sh
-adb install -r Myna-1.7.apk
+adb install -r Myna-1.8.apk
 ```
 
 Apps installed this way are normally exempt from Android's "restricted settings" block, and in
