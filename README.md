@@ -423,8 +423,9 @@ it plays a faint tone the way a calling app would and checks that the capture he
 - The quality shown during a call is what is being captured at that moment. If the high quality
   capture turns out to have missed the other person, the standard quality recording is the one kept.
 - A recording interrupted by a crash or reboot is lost (the .m4a index is written at the end).
-- Internet-call recording (off by default) is triggered by the audio mode alone, so it also fires
-  for video meetings and anything else that opens a voice-call audio session.
+- Internet-call recording (off by default) is triggered by the audio mode and the call state, not
+  by the calling app, so it also fires for video meetings and anything else that opens a
+  voice-call audio session.
 - Recordings live in internal storage unless a folder is chosen in Settings → Storage; use
   **Save copy** or **Share** to keep one elsewhere.
 - Automatic deletion is on by default: recordings older than 90 days are removed unless you
