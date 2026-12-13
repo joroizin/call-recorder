@@ -23,6 +23,7 @@ import io.github.joroizin.callrecorder.data.AppSettings
 import io.github.joroizin.callrecorder.data.Boost
 import io.github.joroizin.callrecorder.data.CallKind
 import io.github.joroizin.callrecorder.data.DiagLog
+import io.github.joroizin.callrecorder.data.Direction
 import io.github.joroizin.callrecorder.data.Source
 import io.github.joroizin.callrecorder.shell.CaptureStream
 import io.github.joroizin.callrecorder.shell.IShellCapture
@@ -840,6 +841,9 @@ class RecorderAccessibilityService : AccessibilityService() {
         _active.value = null
         s.savedCallVolume?.let { restoreCallVolume(it) }
         val endedAt = System.currentTimeMillis()
+        // With "Names for internet calls" on, Android has said who an app's call is with.
+        val appCall =
+            if (s.kind == CallKind.VOIP) AppCallBook.during(s.startedAt, SystemClock.elapsedRealtime()) else null
         finalizing++
         io.execute {
             val mic = s.recorder?.stop()
@@ -911,6 +915,8 @@ class RecorderAccessibilityService : AccessibilityService() {
                         if (phoneCallActive()) awaitingCallEnd += AwaitingCallEnd(id, s.anchor, s.notBefore)
                         else resolveCallInfo(id, s.anchor, endedAt, s.notBefore, attempt = 0)
                     }
+                } else if (appCall != null) {
+                    attachAppCall(kept, appCall)
                 }
                 if (session == null) {
                     leaveForeground()
@@ -938,6 +944,24 @@ class RecorderAccessibilityService : AccessibilityService() {
                 resolveCallInfo(id, anchor, endedAt, notBefore, attempt + 1)
             }
         }, CALL_LOG_DELAYS_MS[attempt], TimeUnit.MILLISECONDS)
+    }
+
+    /**
+     * Puts what Android's call service said about an app's call on its recordings. The name is
+     * looked up in the contacts when the call came with a number alone.
+     */
+    private fun attachAppCall(ids: List<Long>, call: AppCall) {
+        if (ids.isEmpty() || scheduler.isShutdown) return
+        if (call.number == null && call.name == null && call.direction == Direction.UNKNOWN) return
+        scheduler.execute {
+            try {
+                val name = call.name ?: call.number?.let { CallInfoResolver.contactName(this, it) }
+                ids.forEach { app.store.setCallInfo(it, call.direction, call.number, name) }
+                DiagLog.log("call details attached from the app's call")
+            } catch (e: Exception) {
+                DiagLog.log("could not attach the details of the app's call: $e")
+            }
+        }
     }
 
     /**

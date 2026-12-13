@@ -29,8 +29,12 @@ import kotlin.system.exitProcess
  * microphone. That is the same route scrcpy uses to capture device audio over adb. Internet
  * calls have no such sources; for those see [PlaybackCapture].
  *
- * The process does one thing: read PCM from those sources and write it into a pipe. It touches no
- * files, opens no sockets and keeps nothing; it exits when the app lets go of it.
+ * The process reads PCM from those sources and writes it into a pipe. It touches no files, opens
+ * no sockets and keeps nothing; it exits when the app lets go of it.
+ *
+ * It does one other thing, and only when the user turns the setting "Names for internet calls"
+ * on or off: [allowCallDetails] sets one app-op of this app, which the shell user may do and an
+ * app may not.
  */
 class ShellCaptureService(context: Context?) : IShellCapture.Stub() {
 
@@ -98,6 +102,34 @@ class ShellCaptureService(context: Context?) : IShellCapture.Stub() {
     }
 
     override fun stop() = synchronized(lock) { stopLocked() }
+
+    /**
+     * Sets the app-op MANAGE_ONGOING_CALLS of the app that is calling, and of no other, the way
+     * `adb shell appops set` does from a computer. With it allowed, Android's call service tells
+     * the app about the calls in progress (AppCallService).
+     */
+    override fun allowCallDetails(allow: Boolean): String? {
+        val uid = Binder.getCallingUid()
+        val caller = Binder.clearCallingIdentity()
+        try {
+            val context = shellContext ?: return "no context in the capture process"
+            val app = context.packageManager.getPackagesForUid(uid)?.singleOrNull()
+                ?: return "could not tell which app is asking"
+            val command = listOf(
+                "/system/bin/cmd", "appops", "set", "--user", (uid / PER_USER_RANGE).toString(),
+                app, "MANAGE_ONGOING_CALLS", if (allow) "allow" else "default",
+            )
+            val process = ProcessBuilder(command).redirectErrorStream(true).start()
+            val output = process.inputStream.bufferedReader().use { it.readText() }.trim()
+            val exit = process.waitFor()
+            Log.i(TAG, "app-op MANAGE_ONGOING_CALLS of $app -> ${if (allow) "allow" else "default"}: exit $exit")
+            return if (exit == 0) null else "appops: ${output.ifEmpty { "exit $exit" }}"
+        } catch (e: Exception) {
+            return e.toString()
+        } finally {
+            Binder.restoreCallingIdentity(caller)
+        }
+    }
 
     override fun lastError(): String? = error
 
@@ -312,6 +344,9 @@ class ShellCaptureService(context: Context?) : IShellCapture.Stub() {
 
     private companion object {
         const val TAG = "CallRecShell"
+
+        /** Android gives each user of the phone a range of this many UIDs. */
+        const val PER_USER_RANGE = 100_000
         val SAMPLE_RATES = intArrayOf(48_000, 16_000)
 
         /** The most Android allows for a privileged playback capture. */

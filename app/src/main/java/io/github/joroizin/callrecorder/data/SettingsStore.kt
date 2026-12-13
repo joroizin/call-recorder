@@ -54,6 +54,8 @@ data class AppSettings(
     val voipDisabledApps: Set<String> = emptySet(),
     /** Apps that have been seen making an internet call, listed in Settings for selection. */
     val voipSeenApps: Set<String> = emptySet(),
+    /** Label recordings of app calls with who they were with, as Android's call service says. */
+    val appCallNames: Boolean = false,
 )
 
 class SettingsStore(context: Context) {
@@ -78,6 +80,7 @@ class SettingsStore(context: Context) {
             recordingsPastTrees = prefs.getStringSet("recordingsPastTrees", null)?.toSet() ?: d.recordingsPastTrees,
             voipDisabledApps = prefs.getStringSet("voipDisabledApps", null)?.toSet() ?: d.voipDisabledApps,
             voipSeenApps = prefs.getStringSet("voipSeenApps", null)?.toSet() ?: d.voipSeenApps,
+            appCallNames = prefs.getBoolean("appCallNames", d.appCallNames),
         )
     }
 
@@ -98,6 +101,7 @@ class SettingsStore(context: Context) {
             .putStringSet("recordingsPastTrees", v.recordingsPastTrees)
             .putStringSet("voipDisabledApps", v.voipDisabledApps)
             .putStringSet("voipSeenApps", v.voipSeenApps)
+            .putBoolean("appCallNames", v.appCallNames)
             .apply()
         _flow.value = v
     }

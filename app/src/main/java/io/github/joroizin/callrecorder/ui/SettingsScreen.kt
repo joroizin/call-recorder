@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -33,11 +34,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.joroizin.callrecorder.app
 import io.github.joroizin.callrecorder.data.Boost
 import io.github.joroizin.callrecorder.data.DiagLog
 import io.github.joroizin.callrecorder.data.Retention
+import io.github.joroizin.callrecorder.service.AppCallAccess
 
 @Composable
 fun SettingsScreen(
@@ -81,6 +84,7 @@ fun SettingsScreen(
                         value = if (off == 0) "All apps" else "$off off",
                         onClick = onOpenVoipApps,
                     )
+                    AppCallNamesRow()
                 }
             }
 
@@ -197,6 +201,34 @@ fun SettingsScreen(
 }
 
 private val BITRATES = listOf(32, 64, 128)
+
+/**
+ * "Names for internet calls". The switch shows whether it works, not only what was chosen: if
+ * Android has taken the access back, it reads off and can be turned on again. Why it could not
+ * be turned on is said in the row itself.
+ */
+@Composable
+private fun AppCallNamesRow() {
+    val context = LocalContext.current
+    val settings by context.app.settings.flow.collectAsStateWithLifecycle()
+    var resumes by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumes++
+        onPauseOrDispose { }
+    }
+    val on = remember(settings.appCallNames, resumes) { AppCallAccess.working(context) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    SwitchRow(
+        title = "Names for internet calls",
+        description = problem
+            ?: "Label a WhatsApp-style call with the name, number and direction that Android has for it. " +
+            "For apps that hand their calls to Android. Turning this on needs Shizuku to be running, once.",
+        checked = on,
+    ) { v ->
+        problem = null
+        if (v) AppCallAccess.turnOn(context) { problem = it } else AppCallAccess.turnOff(context)
+    }
+}
 
 /**
  * Shortening the period deletes recordings on the spot, so that choice is confirmed first with

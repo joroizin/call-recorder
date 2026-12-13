@@ -4,8 +4,9 @@ import android.os.ParcelFileDescriptor;
 
 /**
  * Implemented by ShellCaptureService, which Shizuku runs as the ADB shell user. The interface is
- * deliberately tiny: the privileged process only captures raw audio and hands it back through a
- * pipe. Encoding, storage and everything else stay in the app.
+ * deliberately tiny: the privileged process captures raw audio and hands it back through a
+ * pipe. Encoding, storage and everything else stay in the app. The one other thing it does is
+ * allowCallDetails, for the setting "Names for internet calls".
  */
 interface IShellCapture {
     /**
@@ -20,6 +21,13 @@ interface IShellCapture {
 
     /** Why the last start() returned null, or why capture ended early. Null if nothing failed. */
     String lastError() = 3;
+
+    /**
+     * Lets Android tell the calling app about the calls in progress, or stops that: sets the
+     * app-op MANAGE_ONGOING_CALLS of the app that calls this to "allow", or back to its default.
+     * Returns null when that worked, else what went wrong.
+     */
+    String allowCallDetails(boolean allow) = 4;
 
     /** Reserved by Shizuku: called when the service is removed. Exits the process. */
     void destroy() = 16777114;

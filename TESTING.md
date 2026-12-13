@@ -32,6 +32,9 @@ Do the ones that match how you use your phone.
   wired headset.
 - **Internet calls.** Turn on **Settings → Record automatically → Internet calls** and make a
   WhatsApp, Signal or Telegram call.
+- **Names for internet calls.** With Internet calls on and Shizuku running, turn on **Settings →
+  Record automatically → Names for internet calls** and make a call in the app you use. Does
+  the recording show the right name, number and direction? Say which calling app it was.
 - **High quality recording.** If you use [Shizuku](README.md#high-quality-recording-optional),
   turn on **Settings → Recording quality → High quality recording** and make a call. Is the
   recording marked **High quality** in the list, and are both sides equally clear?

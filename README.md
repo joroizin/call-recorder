@@ -45,6 +45,8 @@ accessibility API to be used for call recording ([why](#how-it-works)).
 - Labels each recording with the number, contact name and call direction
 - Built-in player, search, share and "save a copy"
 - Optional recording of internet calls (WhatsApp, Signal, Telegram and similar)
+- Optional names for internet calls: the name, number and direction of a WhatsApp-style call,
+  for apps that hand their calls to Android
 - Automatic volume levelling so the quieter side of the call is audible
 - Optional **high quality recording**: with the free Shizuku app, calls are recorded from the
   call audio itself, so both sides are equally clear, also on a headset
@@ -221,6 +223,29 @@ The technique of capturing audio as the shell user comes from
 calls through Shizuku. The code here is an independent implementation written against the
 Android APIs; none of theirs is included.
 
+### Names for internet calls
+
+A calling app can hand its calls to Android's call service (a "self-managed" call), and WhatsApp
+does. Android keeps such a call out of the call log, so its recording has nothing to say who it
+was with. The call service itself knows: the app gives it the other person's number and name.
+
+Android passes those details to an app that is allowed to follow the calls in progress. That
+takes the app-op `MANAGE_ONGOING_CALLS`, which an app cannot give itself and which has no screen
+in Android's settings. The adb shell user can set it, so **Settings → Record automatically →
+Names for internet calls** asks Shizuku to do that, once; Shizuku is not needed afterwards. From
+a computer, `adb shell appops set io.github.joroizin.callrecorder MANAGE_ONGOING_CALLS allow`
+does the same, and the setting can then be turned on without Shizuku.
+
+With the setting on, Android connects to
+[AppCallService](app/src/main/java/io/github/joroizin/callrecorder/service/AppCallService.kt)
+for as long as a call lasts. When the recording of an internet call ends, the number, name and
+direction of the call it was made of are put on it. If Android has no name for the number, it is
+looked up in your contacts, as for phone calls.
+
+It works for apps that hand their calls to Android, on phones where they do. It has been tried
+with WhatsApp on a Pixel 10 Pro (Android 17). Recordings of other internet calls stay listed as
+"Internet call".
+
 ## Privacy
 
 - **No network access.** The manifest does not request `android.permission.INTERNET`, so the app
@@ -241,11 +266,20 @@ Android APIs; none of theirs is included.
   recording.
 - **The diagnostic log has no numbers or names.** It records audio modes, call states and
   recorder results, and for an internet call the app that made it.
+- **Names for internet calls is off unless you turn it on.** Until then its service is disabled
+  and Android cannot connect to it. With it on, Android reports every call on the phone to the
+  service while the call lasts. The service looks only at calls that a calling app handed to
+  Android, only while **Internet calls** is on, and only reads them; it never answers, ends or
+  changes a call. It keeps the app, number, name and direction of such a call in memory until
+  a minute after the call, and they are saved only on a recording of that call. Turning the
+  setting off disables the service again.
 - **High quality recording is off unless you turn it on, and its privileged part is tiny.** The
   process
   that runs as the shell user only exists during a call. It reads call audio and writes it into
   a pipe to the app; it opens no files and no network connections. The app talks to Shizuku
-  over Android's local binder IPC, so it still needs no internet permission.
+  over Android's local binder IPC, so it still needs no internet permission. The same class
+  does one other thing: when you turn **Names for internet calls** on or off, it runs for a
+  moment to set that app-op for Myna.
 
 ### Permissions
 
@@ -256,6 +290,7 @@ Android APIs; none of theirs is included.
 | Phone state, call log, contacts | Number, name and direction on each recording | No |
 | Notifications | "Recording" notification with a stop button, and failure alerts | No |
 | Shizuku | High quality recording from the call audio | No |
+| Manage ongoing calls (app-op, set through Shizuku or adb) | Name, number and direction on recordings of internet calls | No |
 
 ## Download
 
@@ -369,6 +404,8 @@ and uninstalling the app deletes its recordings.
 app/src/main/java/io/github/joroizin/callrecorder/
   service/RecorderAccessibilityService.kt  call detection, foreground state, session lifecycle
   service/CallInfoResolver.kt              number / name / direction from the call log
+  service/AppCallService.kt                names for internet calls: what Android says about an app's call
+  service/AppCallDetails.kt                names for internet calls: which call a recording belongs to
   service/ShizukuAccess.kt                 high quality: Shizuku state and the capture process
   shell/ShellCaptureService.kt             high quality: the part that runs as the shell user
   shell/PlaybackCapture.kt                 high quality: the other side of an internet call
@@ -426,6 +463,9 @@ it plays a faint tone the way a calling app would and checks that the capture he
 - Internet-call recording (off by default) is triggered by the audio mode and the call state, not
   by the calling app, so it also fires for video meetings and anything else that opens a
   voice-call audio session.
+- Names for internet calls (off by default) needs Shizuku or a computer once, to turn it on. It
+  only knows the calls of apps that hand them to Android, and has been tried with WhatsApp
+  alone. If Android takes the access back, the switch reads off and can be turned on again.
 - Recordings live in internal storage unless a folder is chosen in Settings → Storage; use
   **Save copy** or **Share** to keep one elsewhere.
 - Automatic deletion is on by default: recordings older than 90 days are removed unless you
