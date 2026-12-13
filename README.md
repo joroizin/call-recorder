@@ -13,9 +13,9 @@ is an optional upgrade for clearer audio, not a requirement.
 Myna was formerly called Call Recorder. Releases up to 1.5 still carry that name, in the app and
 in the APK file name. The app ID has not changed, so newer versions install over them as updates.
 
-Recordings are saved to private storage by default. The app has **no internet permission**, and
-nothing can leave the phone unless you share it yourself. The exception is a recordings folder
-you choose in Settings: it may be on removable storage or synced by a cloud provider.
+Recordings are saved to private storage by default. The app uses the network only when you
+check for or download an update. A folder you choose in Settings may be on removable storage
+or synced by a cloud provider.
 
 <p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="18%" alt="The list of recordings, grouped by day">
@@ -50,7 +50,7 @@ accessibility API to be used for call recording ([why](#how-it-works)).
   call audio itself, so both sides are equally clear, also on a headset
 - Shows during every call whether it is being recorded in high or standard quality
 - Old recordings are deleted automatically after 90 days (configurable, from 1 day to forever)
-- No ads, no analytics, no network access. The only third-party code is the small open-source
+- No ads, no analytics, no background update checks. The only third-party code is the small open-source
   Shizuku client library, used for high quality recording and idle unless you turn that on
 
 > [!IMPORTANT]
@@ -216,8 +216,10 @@ Android APIs; none of theirs is included.
 
 ## Privacy
 
-- **No network access.** The manifest does not request `android.permission.INTERNET`, so the app
-  cannot send anything anywhere.
+- **Manual updates.** The app requests `android.permission.INTERNET` to check [Myna's GitHub releases](https://github.com/joroizin/myna-call-recorder/releases) or download a verified APK, only when
+  you tap the relevant button in Settings. No recordings, call details, contact names, diagnostic
+  logs, or device identifiers are sent. GitHub receives ordinary connection data such as your IP
+  address. There are no background checks, uploads, or analytics.
 - **The accessibility service reads no screen content.** It only receives window-state events
   (the package name of the foreground app, used for per-app internet-call selection) and
   `canRetrieveWindowContent="false"`
@@ -238,7 +240,7 @@ Android APIs; none of theirs is included.
   process
   that runs as the shell user only exists during a call. It reads call audio and writes it into
   a pipe to the app; it opens no files and no network connections. The app talks to Shizuku
-  over Android's local binder IPC, so it still needs no internet permission.
+  over Android's local binder IPC; Shizuku capture uses no network.
 
 ### Permissions
 
@@ -249,6 +251,17 @@ Android APIs; none of theirs is included.
 | Phone state, call log, contacts | Number, name and direction on each recording | No |
 | Notifications | "Recording" notification with a stop button, and failure alerts | No |
 | Shizuku | High quality recording from the call audio | No |
+| Internet | Manual checks and APK downloads from GitHub | Used only for manual updates |
+| Install unknown apps | Ask Android to install an update after APK verification | No |
+
+## Publishing optional in-app update metadata
+
+The app ignores prereleases and releases without a `myna-update.json` asset. For a future release, run
+`scripts/prepare-myna-update.py` with the official signed Myna APK, Android Build Tools 36.0.0,
+and the highest previously published Android version code. Attach both files produced by the
+script to the normal upstream GitHub release. The script refuses a different signing certificate,
+wrong package, or non-increasing version code. There is no change to the release process unless
+maintainers choose to provide these files. No fork endpoint or key is used.
 
 ## Download
 
