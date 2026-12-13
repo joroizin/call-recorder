@@ -207,9 +207,9 @@ otherwise keeps the standard quality one, so turning high quality on cannot cost
 
 Some calls arrive as phone calls but are not on the telephony audio, such as Wi-Fi calling on
 some phones. Android runs those in the "in communication" audio mode. Myna leaves the telephony
-audio alone for as long as a phone call is in that mode and records it in standard quality: on
-at least one phone (a Galaxy S23 Ultra) opening the telephony audio then also silences the
-microphone recording.
+audio alone for as long as a phone call is in that mode: on at least one phone (a Galaxy S23
+Ultra) opening it then also silences the microphone recording. Such a call is recorded the way
+internet calls are, and in standard quality if that does not work.
 
 In the source code the high quality path is called "direct" (`DirectRecorder`, `Source.DIRECT`),
 the name it had before it was renamed in the app.
