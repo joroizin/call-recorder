@@ -101,4 +101,5 @@ dependencies {
     implementation(libs.shizuku.provider)
 
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20250517") // JVM implementation for release catalog tests.
 }
