@@ -5,7 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
-Nothing yet.
+### Changed
+
+- **The app's name on the phone is now "Myna Call Recorder"** (it was "Myna"): under the icon, in
+  the phone's app list and in Android's accessibility settings. If you forget the name, a search
+  for "call recorder" on the phone now finds the app. Inside the app the title is still "Myna".
+  The app ID is the same, so the update installs over the old version.
 
 ## 1.7 - 2026-12-13
 
