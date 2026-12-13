@@ -1,0 +1,5 @@
+* New, optional: names for internet calls. Recordings of WhatsApp-style calls can show name, number and direction. Off by default; turning it on needs Shizuku, once.
+* WhatsApp-style calls are now internet calls on every phone. If you rely on these recordings, check that Internet calls is turned on.
+* Fixed: a recording could carry the name and number of the call before it.
+* The app is now listed as "Myna Call Recorder".
+* Still no internet permission.

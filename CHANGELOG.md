@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.8 - 2026-12-13
+
 ### Added
 
 - **Names for internet calls.** Recordings of WhatsApp-style calls can show who the call was
