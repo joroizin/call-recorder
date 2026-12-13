@@ -29,6 +29,9 @@ Nothing yet.
   calling app instead of competing with it. The microphone recording is kept as well whenever
   your voice is not in the high quality one.
 
+Thanks to [@darkpassenger56](https://github.com/darkpassenger56), who reported this with detailed
+logs and tested three builds on a Galaxy S23 Ultra until it worked.
+
 ## 1.6 - 2026-12-12
 
 ### Changed

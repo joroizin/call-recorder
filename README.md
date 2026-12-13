@@ -431,6 +431,21 @@ it plays a faint tone the way a calling app would and checks that the capture he
   change **Settings → Keep recordings for**. Saved copies are not affected.
 - The interface is English only for now.
 
+## Thanks
+
+Myna works on more phones because people try it on theirs and report back.
+
+- [@darkpassenger56](https://github.com/darkpassenger56) found the silent recordings of Wi-Fi and
+  WhatsApp calls on a Galaxy S23 Ultra, sent detailed logs and tested three builds until it was
+  fixed in 1.7.
+- [@d1stru3t0r](https://github.com/d1stru3t0r) sent the first device report, from a Redmagic 12
+  Pro.
+- [@o29mxuhta](https://github.com/o29mxuhta) wrote the choice of which apps' internet calls are
+  recorded and the option to save recordings to a folder you choose.
+
+Your name can be next. Test Myna on your phone with the five-minute checklist in
+[TESTING.md](TESTING.md) and send a device report.
+
 ## Contributing
 
 Bug reports, device compatibility reports and pull requests are welcome. To test the app on your
