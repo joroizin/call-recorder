@@ -328,7 +328,8 @@ fun HighQualitySetupCard(modifier: Modifier = Modifier) {
             )
             Text(
                 "Good to know: an app you allow in Shizuku gets far-reaching access to the phone, so only allow " +
-                    "apps you trust. Myna uses it for one thing, reading call audio during a call.",
+                    "apps you trust. Myna uses it to read call audio during a call, and once to turn on " +
+                    "“Names for internet calls” if you choose that.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

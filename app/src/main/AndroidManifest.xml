@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Deliberately NO android.permission.INTERNET: this app cannot talk to the network. -->
 
@@ -17,6 +18,12 @@
     <!-- Optional "high quality recording" mode: lets the app ask the Shizuku app, if the user installed
          and started it, to run the capture code with ADB (shell) privileges. Unused otherwise. -->
     <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+    <!-- Optional "names for internet calls": lets Android's call service tell the app who a
+         WhatsApp-style call is with. An app cannot grant itself this one. It stays ungranted
+         until the user turns the setting on, which sets its app-op through Shizuku. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_ONGOING_CALLS"
+        tools:ignore="ProtectedPermissions" />
 
     <!-- Only to tell "Shizuku is not installed" from "installed but not running" in Settings,
          and to list installed calling apps for per-app internet-call selection. Deliberately
@@ -88,6 +95,28 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_service" />
+        </service>
+
+        <!--
+            Optional "names for internet calls". Disabled here, so Android cannot connect to it;
+            the setting enables it. Once the user has also allowed the app-op above, Android's
+            call service connects to it during calls and reports their details. It is not a call
+            screen (IN_CALL_SERVICE_UI is false) and only the system can connect to it.
+        -->
+        <service
+            android:name=".service.AppCallService"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="false" />
+            <meta-data
+                android:name="android.telecom.INCLUDE_SELF_MANAGED_CALLS"
+                android:value="true" />
         </service>
 
         <!-- How a running Shizuku hands this app its binder. Only the shell/root user can call it. -->

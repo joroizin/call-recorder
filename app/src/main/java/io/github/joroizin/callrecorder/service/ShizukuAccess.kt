@@ -83,18 +83,22 @@ object ShizukuAccess {
 /**
  * The connection to the capture process. Starting that process takes a moment, so it is started
  * as early as a call is known about and shut down again when the call is over: outside of calls
- * nothing of this app runs with elevated privileges.
+ * nothing of this app runs with elevated privileges, except for the moment in which the setting
+ * "Names for internet calls" is turned on or off (see [AppCallAccess]).
+ *
+ * [purpose] is what the diagnostic log calls it. Links with different [tag]s get a process each,
+ * so that ending one cannot end the other.
  *
  * Main thread only.
  */
-class ShellLink(context: Context) {
+class ShellLink(context: Context, private val purpose: String = "high quality", tag: String = "capture") {
     private val handler = Handler(Looper.getMainLooper())
     private val args = Shizuku.UserServiceArgs(
         ComponentName(context.packageName, ShellCaptureService::class.java.name)
     )
         .daemon(false) // dies with the app
-        .processNameSuffix("capture")
-        .tag("capture")
+        .processNameSuffix(tag)
+        .tag(tag)
         .debuggable(false)
         .version(versionCode(context))
 
@@ -114,12 +118,12 @@ class ShellLink(context: Context) {
             if (!bound) return
             val connected = binder?.takeIf { it.pingBinder() }?.let { IShellCapture.Stub.asInterface(it) }
             service = connected
-            DiagLog.log("high quality: service ${if (connected != null) "connected" else "unusable"}")
+            DiagLog.log("$purpose: service ${if (connected != null) "connected" else "unusable"}")
             deliver(connected)
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            if (bound) DiagLog.log("high quality: service gone")
+            if (bound) DiagLog.log("$purpose: service gone")
             service = null
             bound = false
             deliver(null)
@@ -134,7 +138,7 @@ class ShellLink(context: Context) {
             bound = true
             true
         } catch (e: Throwable) {
-            DiagLog.log("high quality: could not start the service: $e")
+            DiagLog.log("$purpose: could not start the service: $e")
             false
         }
     }
@@ -160,7 +164,7 @@ class ShellLink(context: Context) {
         try {
             Shizuku.unbindUserService(args, connection, true)
         } catch (e: Throwable) {
-            DiagLog.log("high quality: could not stop the service: $e")
+            DiagLog.log("$purpose: could not stop the service: $e")
         }
     }
 

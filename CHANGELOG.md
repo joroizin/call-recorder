@@ -5,6 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Added
+
+- **Names for internet calls.** Recordings of WhatsApp-style calls can show who the call was
+  with: name, number and direction, as for phone calls. It is off by default. Turn it on under
+  **Settings → Record automatically → Names for internet calls**; that needs Shizuku to be
+  running, once. It works for apps that hand their calls to Android and has been tried with
+  WhatsApp.
+- The app now declares the permission `MANAGE_ONGOING_CALLS`. It is not granted and does nothing
+  until you turn the setting on. With it on, Android tells Myna about the calls in progress;
+  Myna reads who a calling app's call is with and saves that only on a recording of the call.
+  The README's Privacy section has the details.
+
 ### Changed
 
 - **WhatsApp and similar calls are internet calls on every phone.** On some phones, a Galaxy S23

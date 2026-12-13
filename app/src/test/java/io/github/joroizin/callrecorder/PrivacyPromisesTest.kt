@@ -51,12 +51,31 @@ class PrivacyPromisesTest {
             "android.permission.READ_CALL_LOG",
             "android.permission.READ_CONTACTS",
             "moe.shizuku.manager.permission.API_V23",
+            "android.permission.MANAGE_ONGOING_CALLS",
         )
         assertEquals(
             "The permissions in AndroidManifest.xml changed. See the comment at the top of this test.",
             expected.sorted(),
             permissions.sorted(),
         )
+    }
+
+    @Test
+    fun `the service that learns who an app's call is with is off until the user turns it on`() {
+        val service = manifest.children("application").single().children("service")
+            .single { it.android("name") == ".service.AppCallService" }
+        assertEquals(
+            "The README promises that Android cannot connect to it while the setting is off.",
+            "false",
+            service.android("enabled"),
+        )
+        assertEquals(
+            "Only the system may connect to it.",
+            "android.permission.BIND_INCALL_SERVICE",
+            service.android("permission"),
+        )
+        val callScreen = service.children("meta-data").single { it.android("name") == "android.telecom.IN_CALL_SERVICE_UI" }
+        assertEquals("It must never take the place of the phone's call screen.", "false", callScreen.android("value"))
     }
 
     @Test

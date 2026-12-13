@@ -75,7 +75,8 @@ object CallInfoResolver {
         return found
     }
 
-    private fun contactName(context: Context, number: String): String? {
+    /** The name the user's contacts have for [number], if the app may read them. */
+    fun contactName(context: Context, number: String): String? {
         if (!granted(context, Manifest.permission.READ_CONTACTS)) return null
         return try {
             context.contentResolver.query(
