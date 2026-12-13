@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.7 - 2026-12-13
+
 ### Changed
 
 - The setup checklist and the README now say that "Allow restricted settings" only appears in

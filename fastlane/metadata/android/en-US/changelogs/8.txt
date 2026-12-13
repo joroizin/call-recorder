@@ -1,0 +1,4 @@
+* Fixed: silent recordings of Wi-Fi calling and similar calls on some phones (seen on a Galaxy S23 Ultra) with high quality recording on. They are now recorded in high quality, or in standard quality where that is not possible.
+* Fixed: high quality recording of internet calls (WhatsApp and similar) did not start.
+* The setup checklist explains when "Allow restricted settings" appears.
+* Still no internet permission.

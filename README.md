@@ -29,7 +29,7 @@ you choose in Settings: it may be on removable storage or synced by a cloud prov
 
 1. Download **Myna-*version*.apk** from the
    [latest release](https://github.com/joroizin/myna-call-recorder/releases/latest).
-2. Install it. The most reliable way is from a computer: `adb install -r Myna-1.6.apk`.
+2. Install it. The most reliable way is from a computer: `adb install -r Myna-1.7.apk`.
    Installing on the phone itself also works on many devices ([details](#install)).
 3. Open the app and follow the setup checklist. It turns on the accessibility service and asks
    for the microphone.
@@ -92,6 +92,7 @@ working or not, and it will be added here.
 | --- | --- | --- | --- | --- |
 | Google Pixel 10 Pro | 17 | Works | Works | The developer's phone |
 | Redmagic 12 Pro | 17 | Works, for phone and internet calls | Not tested | [#16](https://github.com/joroizin/myna-call-recorder/issues/16) |
+| Samsung Galaxy S23 Ultra | 17 | Works, for phone, Wi-Fi and WhatsApp calls | Works, for phone, Wi-Fi and WhatsApp calls | [#4](https://github.com/joroizin/myna-call-recorder/pull/4) |
 
 "Works" means calls were recorded and both sides can be heard. In standard quality the other
 person is quieter than you ([why](#two-ways-to-record-standard-and-high-quality)).
@@ -266,7 +267,7 @@ Every release is signed with the same key. To check that an APK really comes fro
 compare its signing certificate with the fingerprint below:
 
 ```sh
-apksigner verify --print-certs Myna-1.6.apk
+apksigner verify --print-certs Myna-1.7.apk
 ```
 
 ```
@@ -282,7 +283,7 @@ This is the most reliable route. You need a computer with
 **USB debugging** (or **Wireless debugging**) switched on in the phone's developer options.
 
 ```sh
-adb install -r Myna-1.6.apk
+adb install -r Myna-1.7.apk
 ```
 
 Apps installed this way are normally exempt from Android's "restricted settings" block, and in
