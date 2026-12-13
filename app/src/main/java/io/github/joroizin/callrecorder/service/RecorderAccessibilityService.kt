@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import android.telecom.TelecomManager
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
 import android.view.accessibility.AccessibilityEvent
@@ -49,7 +50,8 @@ data class ActiveRecording(
  * app that moves to the foreground, never any content. That tells it which app is making an
  * internet call, so the user can choose per app whether such calls are recorded; the choosing
  * itself is in [VoipAppSelection]. Everything else it watches is the telephony call state and
- * the audio mode, recording while a call is active.
+ * the audio mode, recording while a call is active. While the phone is off the hook it also asks
+ * Android whether that is for a phone call or for an app's own call; see [offHookForAppCall].
  *
  * With "high quality recording" turned on and Shizuku running, a call is additionally captured
  * from the call audio itself (in the code: the "direct" take). The microphone recording still
@@ -80,6 +82,8 @@ class RecorderAccessibilityService : AccessibilityService() {
         val kind: CallKind,
         /** Best guess of when the call was created, used to find it in the call log. */
         val anchor: Long,
+        /** The last moment before this call at which the phone was free of calls. */
+        val notBefore: Long,
         val recorder: CallRecorder?,
         /** The user asked for direct capture for this kind of call. */
         val directWanted: Boolean,
@@ -125,11 +129,21 @@ class RecorderAccessibilityService : AccessibilityService() {
 
     private var callState = TelephonyManager.CALL_STATE_IDLE
     private var ringStartedAt = 0L
+
+    /** The phone is off the hook for an app's own call, not a phone call; see [offHookForAppCall]. */
+    private var offHookForApp = false
+
+    /** What the log last said about [offHookForApp], so that it says it once per change. */
+    private var appCallLogged: String? = null
+
+    /** When the phone was last free of phone calls, ringing ones included. See [callLogWindow]. */
+    private var phoneQuietAt = 0L
+    private var phoneWasBusy = false
     private var session: Session? = null
     private var pendingKind: CallKind? = null
 
     /** Recordings that ended while their call was still going; labelled once it is over. */
-    private class AwaitingCallEnd(val id: Long, val anchor: Long)
+    private class AwaitingCallEnd(val id: Long, val anchor: Long, val notBefore: Long)
 
     private val awaitingCallEnd = ArrayList<AwaitingCallEnd>()
 
@@ -149,6 +163,7 @@ class RecorderAccessibilityService : AccessibilityService() {
 
     private val modeListener = AudioManager.OnModeChangedListener { mode ->
         DiagLog.log("audio mode -> ${modeName(mode)}")
+        refreshAppCall()
         evaluate()
         session?.let { steerPhoneCapture(it) }
     }
@@ -160,6 +175,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                 ringStartedAt = System.currentTimeMillis()
             }
             callState = state
+            refreshAppCall()
             // Starting the capture process takes a moment; the ringing phase is free time for it.
             if (state == TelephonyManager.CALL_STATE_RINGING && app.settings.flow.value.recordPhoneCalls) prewarmDirect()
             evaluate()
@@ -306,11 +322,50 @@ class RecorderAccessibilityService : AccessibilityService() {
      * phone permission we fall back to the audio mode, which lags a little behind the call.
      */
     private fun phoneCallActive(): Boolean =
-        if (telephonyCallback != null) callState == TelephonyManager.CALL_STATE_OFFHOOK
+        if (telephonyCallback != null) callState == TelephonyManager.CALL_STATE_OFFHOOK && !offHookForApp
         else audioManager.mode == AudioManager.MODE_IN_CALL
 
+    /**
+     * An internet call shows in the audio mode. On phones where the calling app hands its calls
+     * to Android, it also takes the phone off the hook; see [offHookForAppCall].
+     */
     private fun voipCallActive(): Boolean =
-        !phoneCallActive() && audioManager.mode == AudioManager.MODE_IN_COMMUNICATION
+        !phoneCallActive() && (offHookForApp || audioManager.mode == AudioManager.MODE_IN_COMMUNICATION)
+
+    /**
+     * Works out whether the call that has the phone off the hook is an app's own. Called after
+     * every change of the call state or the audio mode, because a phone call can join an app's
+     * call without the call state changing.
+     */
+    private fun refreshAppCall() {
+        if (callState != TelephonyManager.CALL_STATE_OFFHOOK) {
+            offHookForApp = false
+            appCallLogged = null
+            return
+        }
+        val calls = telecomCalls()
+        offHookForApp = offHookForAppCall(calls, audioManager.mode == AudioManager.MODE_IN_CALL)
+        val line = when {
+            calls == null -> "off hook: Android did not say whose call this is, taken as a phone call"
+            offHookForApp -> "off hook for an app's own call, not a phone call: taken as an internet call"
+            else -> "off hook: any call=${calls.any}, phone call=${calls.phone}, taken as a phone call"
+        }
+        if (line != appCallLogged) {
+            appCallLogged = line
+            DiagLog.log(line)
+        }
+    }
+
+    private fun telecomCalls(): TelecomCalls? {
+        if (checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return null
+        return try {
+            val telecom = getSystemService(TelecomManager::class.java) ?: return null
+            TelecomCalls(any = telecom.isInCall, phone = telecom.isInManagedCall)
+        } catch (e: Exception) {
+            DiagLog.log("could not ask Android about the call: $e")
+            null
+        }
+    }
 
     private fun callActive(): Boolean = phoneCallActive() || voipCallActive()
 
@@ -328,9 +383,14 @@ class RecorderAccessibilityService : AccessibilityService() {
         val active = callActive()
         voipApps.onCallState(phoneCallActive(), voipCallActive(), SystemClock.elapsedRealtime())
         if (!active) suppressedForThisCall = false
+        val phoneBusy =
+            if (telephonyCallback != null) callState != TelephonyManager.CALL_STATE_IDLE
+            else audioManager.mode == AudioManager.MODE_IN_CALL || audioManager.mode == AudioManager.MODE_RINGTONE
+        if (phoneWasBusy && !phoneBusy) phoneQuietAt = System.currentTimeMillis()
+        phoneWasBusy = phoneBusy
         if (!phoneCallActive() && awaitingCallEnd.isNotEmpty()) {
             val now = System.currentTimeMillis()
-            awaitingCallEnd.forEach { resolveCallInfo(it.id, it.anchor, now, attempt = 0) }
+            awaitingCallEnd.forEach { resolveCallInfo(it.id, it.anchor, now, it.notBefore, attempt = 0) }
             awaitingCallEnd.clear()
         }
         main.removeCallbacks(startRunnable)
@@ -396,7 +456,9 @@ class RecorderAccessibilityService : AccessibilityService() {
         }
 
         val anchor = if (kind == CallKind.PHONE && ringStartedAt > 0) ringStartedAt else now
-        val s = Session(id.takeIf { micStarted }, kind, anchor, recorder.takeIf { micStarted }, directWanted, settings)
+        val s = Session(
+            id.takeIf { micStarted }, kind, anchor, phoneQuietAt, recorder.takeIf { micStarted }, directWanted, settings,
+        )
         session = s
         _active.value = ActiveRecording(kind, now)
         if (useDirect) {
@@ -846,8 +908,8 @@ class RecorderAccessibilityService : AccessibilityService() {
                 if (s.kind == CallKind.PHONE) {
                     for (id in kept) {
                         // The call log entry only exists once the call itself has ended.
-                        if (phoneCallActive()) awaitingCallEnd += AwaitingCallEnd(id, s.anchor)
-                        else resolveCallInfo(id, s.anchor, endedAt, attempt = 0)
+                        if (phoneCallActive()) awaitingCallEnd += AwaitingCallEnd(id, s.anchor, s.notBefore)
+                        else resolveCallInfo(id, s.anchor, endedAt, s.notBefore, attempt = 0)
                     }
                 }
                 if (session == null) {
@@ -860,11 +922,11 @@ class RecorderAccessibilityService : AccessibilityService() {
     }
 
     /** The call log entry is written a moment after the call ends, so retry a few times. */
-    private fun resolveCallInfo(id: Long, anchor: Long, endedAt: Long, attempt: Int) {
+    private fun resolveCallInfo(id: Long, anchor: Long, endedAt: Long, notBefore: Long, attempt: Int) {
         if (attempt >= CALL_LOG_DELAYS_MS.size || scheduler.isShutdown) return
         scheduler.schedule({
             val info = try {
-                CallInfoResolver.lookup(this, anchor, endedAt)
+                CallInfoResolver.lookup(this, anchor, endedAt, notBefore)
             } catch (e: Exception) {
                 DiagLog.log("call log lookup failed: $e")
                 null
@@ -873,7 +935,7 @@ class RecorderAccessibilityService : AccessibilityService() {
                 app.store.setCallInfo(id, info.direction, info.number, info.name)
                 DiagLog.log("call details attached (attempt ${attempt + 1})")
             } else {
-                resolveCallInfo(id, anchor, endedAt, attempt + 1)
+                resolveCallInfo(id, anchor, endedAt, notBefore, attempt + 1)
             }
         }, CALL_LOG_DELAYS_MS[attempt], TimeUnit.MILLISECONDS)
     }
