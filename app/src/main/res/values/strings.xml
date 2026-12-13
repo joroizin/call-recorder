@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Myna</string>
-    <string name="a11y_label">Myna</string>
+    <string name="app_name">Myna Call Recorder</string>
+    <string name="a11y_label">Myna Call Recorder</string>
     <string name="a11y_summary">Allows recording audio while a call is active.</string>
     <string name="a11y_description">Android only lets an accessibility service use the microphone during a call. Myna uses this service for that single purpose: it cannot read window content and performs no actions on your behalf. It only sees which app is in the foreground, so you can choose which apps\' internet calls are recorded. Recordings stay on this device; the app has no internet permission.</string>
     <string name="channel_recording">Recording in progress</string>

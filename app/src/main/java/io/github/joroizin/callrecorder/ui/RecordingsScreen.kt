@@ -34,6 +34,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,6 +74,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -211,9 +213,20 @@ fun RecordingsScreen(status: SetupStatus, onStatusChanged: () -> Unit, onOpenSet
                             modifier = Modifier.fillMaxWidth().focusRequester(focus),
                         )
                     } else {
+                        // The app's full name, the one under the launcher icon. It is long for a
+                        // title next to two buttons, so on a narrow screen or with a large font
+                        // setting it shrinks to stay on one line instead of wrapping.
+                        val titleStyle = MaterialTheme.typography.headlineMedium
                         Text(
-                            "Myna",
-                            style = MaterialTheme.typography.headlineMedium,
+                            stringResource(R.string.app_name),
+                            style = titleStyle,
+                            autoSize = TextAutoSize.StepBased(
+                                minFontSize = 18.sp,
+                                maxFontSize = titleStyle.fontSize,
+                                stepSize = 1.sp,
+                            ),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(start = 8.dp),
                         )
                     }

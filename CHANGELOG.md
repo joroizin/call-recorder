@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
   automatically → Internet calls** is on, follows your choice of apps, and is listed as an
   internet call instead of "Unknown number". If you rely on these recordings on such a phone,
   check that Internet calls is turned on.
+- **The app's name on the phone is now "Myna Call Recorder"** (it was "Myna"): under the icon, in
+  the phone's app list, in Android's accessibility settings and at the top of the app's main
+  screen. If you forget the name, a search for "call recorder" on the phone now finds the app.
+  The app ID is the same, so the update installs over the old version.
 
 ### Fixed
 
