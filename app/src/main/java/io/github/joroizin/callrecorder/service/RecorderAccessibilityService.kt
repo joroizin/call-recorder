@@ -861,7 +861,8 @@ class RecorderAccessibilityService : AccessibilityService() {
                     "high quality: finished: ${direct.format?.describe}, ${stats?.durationMs} ms, " +
                         "you ${"%.1f".format(stats?.nearLevelDb)} dBFS (heard for ${stats?.nearEndActiveMs} ms), " +
                         "other party ${"%.1f".format(stats?.farLevelDb)} dBFS " +
-                        "(heard for ${stats?.farEndActiveMs} ms), complete=${stats?.completed}, " +
+                        "(heard for ${stats?.farEndActiveMs} ms, any sound for ${stats?.farEndSignalMs} ms), " +
+                        "complete=${stats?.completed}, " +
                         "longest stall ${stats?.longestStallMs} ms, error=${direct.error}"
                 )
             }

@@ -93,7 +93,10 @@ object CaptureProbe {
         println("captured ${stats.durationMs} ms of the $seconds s asked for, error=${service.lastError()}")
         if (format.layout == CaptureStream.LAYOUT_SPLIT) {
             println("you:         %.1f dBFS".format(stats.nearLevelDb))
-            println("other party: %.1f dBFS, heard for ${stats.farEndActiveMs} ms".format(stats.farLevelDb))
+            println(
+                "other party: %.1f dBFS, heard for ${stats.farEndActiveMs} ms, any sound for ${stats.farEndSignalMs} ms"
+                    .format(stats.farLevelDb)
+            )
         } else {
             println("call (mixed): %.1f dBFS, audio for ${stats.farEndActiveMs} ms".format(stats.nearLevelDb))
         }
