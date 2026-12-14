@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.9 - 2026-12-14
+
 ### Fixed
 
 - **A short call could be saved in standard quality although the high quality recording was

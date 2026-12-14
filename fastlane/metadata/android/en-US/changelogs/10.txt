@@ -1,0 +1,4 @@
+* Fixed: a short call, or one where the other person said very little, could be saved in standard quality although the high quality recording was fine. A short "hello" from them is now enough.
+* When the app cannot tell whether the high quality recording is good, it keeps both recordings.
+* The diagnostic log also shows for how long the other person's side carried any sound.
+* Still no internet permission.
