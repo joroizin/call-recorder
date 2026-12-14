@@ -112,7 +112,9 @@ class DirectMixerTest {
         completed: Boolean = true,
         stallMs: Long = 0,
         nearMs: Long = ms / 2,
-    ) = DirectStats(ms, farMs, -25f, -25f, completed, stallMs, nearMs)
+        /** A connected line hisses between words, so by default there is sound all along. */
+        farSignalMs: Long = if (farMs > 0) ms else 0,
+    ) = DirectStats(ms, farMs, -25f, -25f, completed, stallMs, nearMs, farSignalMs)
 
     @Test
     fun `a good direct capture replaces the microphone recording`() {
@@ -126,10 +128,95 @@ class DirectMixerTest {
     }
 
     @Test
-    fun `a direct capture that never heard the other party loses to the microphone`() {
-        assertEquals(Keep.MIC, chooseRecording(micMs = 60_000, direct = direct(60_000, farMs = 200)))
+    fun `a direct capture with a dead far side loses to the microphone`() {
+        val dead = direct(60_000, farMs = 0)
+        assertEquals(Keep.MIC, chooseRecording(micMs = 60_000, direct = dead))
+        // A click when the audio path opens does not make it live.
+        val click = direct(60_000, farMs = 0, farSignalMs = 40)
+        assertEquals(Keep.MIC, chooseRecording(micMs = 60_000, direct = click))
         // ... unless it is all there is.
-        assertEquals(Keep.DIRECT, chooseRecording(micMs = null, direct = direct(60_000, farMs = 200)))
+        assertEquals(Keep.DIRECT, chooseRecording(micMs = null, direct = dead))
+    }
+
+    @Test
+    fun `a short hello from the other party is enough to trust the direct capture`() {
+        assertEquals(Keep.DIRECT, chooseRecording(micMs = 60_000, direct = direct(60_000, farMs = 300)))
+        // Also on a line that is digitally silent between words.
+        val gated = direct(60_000, farMs = 300, farSignalMs = 300)
+        assertEquals(Keep.DIRECT, chooseRecording(micMs = 60_000, direct = gated))
+    }
+
+    @Test
+    fun `both recordings are kept when the far side was live but the other party was barely heard`() {
+        // Less than a hello.
+        assertEquals(Keep.BOTH, chooseRecording(micMs = 60_000, direct = direct(60_000, farMs = 200)))
+        val gated = direct(60_000, farMs = 200, farSignalMs = 200)
+        assertEquals(Keep.BOTH, chooseRecording(micMs = 60_000, direct = gated))
+        // Only hiss, or a line too faint to count as speech.
+        val faint = direct(60_000, farMs = 0, farSignalMs = 55_000)
+        assertEquals(Keep.BOTH, chooseRecording(micMs = 60_000, direct = faint))
+        assertEquals(Keep.DIRECT, chooseRecording(micMs = null, direct = faint))
+    }
+
+    @Test
+    fun `calls from a Galaxy S23 Ultra log are judged as they should be`() {
+        // 15 s phone call, each side said about a second: high quality used to be thrown away.
+        val shortCall = DirectStats(
+            durationMs = 14_640, farEndActiveMs = 980, nearLevelDb = -43.5f, farLevelDb = -42.9f,
+            completed = true, longestStallMs = 64, nearEndActiveMs = 1_020, farEndSignalMs = 14_000,
+        )
+        assertEquals(Keep.DIRECT, chooseRecording(micMs = 15_200, direct = shortCall, directStartDelayMs = 793))
+        // The same call on a line that is silent between words.
+        assertEquals(
+            Keep.DIRECT,
+            chooseRecording(micMs = 15_200, direct = shortCall.copy(farEndSignalMs = 980), directStartDelayMs = 793),
+        )
+        // Calls that were kept before stay kept.
+        val kept = DirectStats(13_500, 1_280, -37.4f, -42.2f, true, 126, 1_240, 13_000)
+        assertEquals(Keep.DIRECT, chooseRecording(micMs = 13_800, direct = kept, directStartDelayMs = 611))
+        // Wi-Fi calling read from the phone's call audio: digital silence on both sides.
+        val deadPath = DirectStats(61_940, 0, -120f, -120f, true, 60, 0, 0)
+        assertEquals(Keep.MIC, chooseRecording(micMs = 61_800, direct = deadPath))
+        val deadFarSide = DirectStats(18_560, 0, -76.5f, -120f, true, 53, 0, 0)
+        assertEquals(Keep.MIC, chooseRecording(micMs = 19_520, direct = deadFarSide))
+        // An app's call in which nothing was played.
+        val nothingPlayed = DirectStats(5_860, 0, -55.5f, -120f, true, 182, 220, 0)
+        assertEquals(
+            Keep.MIC,
+            chooseRecording(micMs = 6_660, direct = nothingPlayed, directStartDelayMs = 713, nearFromMicrophone = true),
+        )
+    }
+
+    @Test
+    fun `hiss counts as sound but not as the other party, digital silence as neither`() {
+        fun farSide(amplitude: Int): DirectStats {
+            val mixer = DirectMixer(split, separateChannels = true, maxGainDb = 0f)
+            run(mixer, stereo(2.0, nearAmplitude = 8_000, farAmplitude = amplitude), 2)
+            return mixer.stats(completed = true)
+        }
+        // A dead path: zeros, or a stray count of one.
+        assertEquals(0L, farSide(0).farEndSignalMs)
+        assertEquals(0L, farSide(2).farEndSignalMs)
+        // The hiss of a connected line, around -67 dBFS.
+        val hiss = farSide(20)
+        assertEquals(2_000L, hiss.farEndSignalMs)
+        assertEquals(0L, hiss.farEndActiveMs)
+        // Speech.
+        val speech = farSide(8_000)
+        assertEquals(2_000L, speech.farEndSignalMs)
+        assertEquals(2_000L, speech.farEndActiveMs)
+    }
+
+    @Test
+    fun `a short call measured from its audio keeps the direct capture`() {
+        val mixer = DirectMixer(split, separateChannels = true, maxGainDb = 12f)
+        run(mixer, stereo(6.0, nearAmplitude = 0, farAmplitude = 20), 2)
+        run(mixer, stereo(0.98, nearAmplitude = 0, farAmplitude = 1_500), 2)
+        run(mixer, stereo(1.0, nearAmplitude = 1_500, farAmplitude = 20), 2)
+        run(mixer, stereo(6.66, nearAmplitude = 0, farAmplitude = 20), 2)
+        val stats = mixer.stats(completed = true, longestStallMs = 64)
+        assertEquals(980L, stats.farEndActiveMs)
+        assertEquals(Keep.DIRECT, chooseRecording(micMs = 15_200, direct = stats, directStartDelayMs = 793))
     }
 
     @Test

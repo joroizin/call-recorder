@@ -5,7 +5,22 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
-Nothing yet.
+### Fixed
+
+- **A short call could be saved in standard quality although the high quality recording was
+  fine.** Myna kept the high quality recording only if the other person was heard in it for at
+  least a second in total, so a good recording of a call of a few seconds, or of one where they
+  said very little, was thrown away. A short "hello" from them is now enough. The standard
+  quality recording is kept on its own only when the other person's side of the high quality one
+  is pure digital silence, which is what a capture that did not work delivers. When the app
+  cannot tell, it keeps both recordings.
+
+### Changed
+
+- The diagnostic log line `high quality: finished` also says for how long the other person's
+  side carried any sound at all.
+
+Thanks to [@darkpassenger56](https://github.com/darkpassenger56) for the log that showed this.
 
 ## 1.8 - 2026-12-13
 

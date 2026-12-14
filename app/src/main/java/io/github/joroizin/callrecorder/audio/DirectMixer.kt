@@ -22,6 +22,11 @@ data class DirectStats(
     val longestStallMs: Long = 0,
     /** How long your side carried real audio; the same as [farEndActiveMs] for a mixed capture. */
     val nearEndActiveMs: Long = farEndActiveMs,
+    /**
+     * How long the other party's side carried anything at all: speech, but also the faint hiss of
+     * a line on which nobody is talking. A dead capture path stays at zero here.
+     */
+    val farEndSignalMs: Long = farEndActiveMs,
 )
 
 /**
@@ -49,6 +54,7 @@ class DirectMixer(
     private var frames = 0L
     private val sumSquares = DoubleArray(channels)
     private val activeFrames = LongArray(channels)
+    private val signalFrames = LongArray(channels)
 
     /**
      * Processes [count] interleaved frames from [input] and writes the result to [output], which
@@ -68,7 +74,9 @@ class DirectMixer(
                 j += channels
             }
             sumSquares[c] += squares
-            if (squares / count >= ACTIVE_MEAN_SQUARE) activeFrames[c] += count.toLong()
+            val meanSquare = squares / count
+            if (meanSquare >= ACTIVE_MEAN_SQUARE) activeFrames[c] += count.toLong()
+            if (meanSquare >= SIGNAL_MEAN_SQUARE) signalFrames[c] += count.toLong()
             gains?.get(c)?.process(channel, count)
         }
         frames += count
@@ -102,6 +110,7 @@ class DirectMixer(
             farLevelDb = levelDb(far),
             completed = completed,
             nearEndActiveMs = activeFrames[0] * 1000L / format.sampleRate,
+            farEndSignalMs = signalFrames[far] * 1000L / format.sampleRate,
         )
     }
 
@@ -116,6 +125,13 @@ class DirectMixer(
          * digital silence, far below this; speech and ringback tones are far above it.
          */
         const val ACTIVE_MEAN_SQUARE = 58.0 * 58.0
+
+        /**
+         * A block carries a signal above roughly -80 dBFS. Digital silence, which is all a dead
+         * capture path delivers (zeros, at most a stray count of one), stays below this; the
+         * hiss of a connected line is usually above it.
+         */
+        const val SIGNAL_MEAN_SQUARE = 3.3 * 3.3
     }
 }
 
@@ -132,6 +148,12 @@ enum class Keep(val mic: Boolean, val direct: Boolean, val label: String) {
  * the call audio itself. The microphone take is the safety net and is dropped once the direct
  * take is known to be good.
  *
+ * A take is only thrown away on evidence. The direct take goes when the other party's side of it
+ * is digital silence, which shows that the capture path was dead. The microphone take goes when
+ * the other party was heard in the direct take. A call that shows neither keeps both: on some
+ * phones the microphone take can hold little of your own voice while the call audio is being
+ * read, so falling back to it is not a safe default.
+ *
  * @param micMs length of the microphone recording, or null if there is none worth keeping
  * @param direct what the direct capture contained, or null if there is none worth keeping
  * @param directStartDelayMs how long after the microphone the direct capture was up and running
@@ -145,10 +167,13 @@ fun chooseRecording(
     nearFromMicrophone: Boolean = false,
 ): Keep = when {
     direct == null -> if (micMs != null) Keep.MIC else Keep.NONE
-    // The other party is missing: the capture path was not live (this happens with some
-    // call types). The microphone at least picked them up from the earpiece.
-    direct.farEndActiveMs < MIN_FAR_END_MS -> if (micMs != null) Keep.MIC else Keep.DIRECT
     micMs == null -> Keep.DIRECT
+    // Nothing but digital silence from the other party: the capture path was not live (this
+    // happens with some call types). The microphone at least picked them up from the earpiece.
+    direct.farEndSignalMs < MAX_CLICK_MS -> Keep.MIC
+    // The path carried something, but too little to be sure it was the other party: a very
+    // short answer, a faint line, or only noise. Neither take is known to be the better one.
+    direct.farEndActiveMs < MIN_FAR_END_MS -> Keep.BOTH
     // Good audio, but it came up late, dropped out or broke off, so it does not replace the full
     // recording. The two lengths are deliberately not compared: the direct stream only starts
     // flowing when the call connects, so it is naturally shorter by the time spent ringing.
@@ -162,7 +187,15 @@ fun chooseRecording(
     else -> Keep.DIRECT
 }
 
-private const val MIN_FAR_END_MS = 1_000L
+/** A click when the audio path opens is not a line coming alive. */
+private const val MAX_CLICK_MS = 100L
+
+/**
+ * A short "hello" from the other party is enough to show that their side was live: a dead path
+ * delivers digital silence, never a few syllables. How much they said beyond that says nothing
+ * about the capture; some calls are short and some people say little.
+ */
+private const val MIN_FAR_END_MS = 300L
 
 /** A short "hello" is enough to show that your side was live. */
 private const val MIN_NEAR_END_MS = 300L

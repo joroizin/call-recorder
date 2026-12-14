@@ -205,8 +205,10 @@ communication" into a recorder while the sound still reaches your ear
 This uses system APIs that are not part of the public SDK, and Android limits it to 16 kHz mono.
 
 The microphone (standard quality) recording still runs alongside as a safety net. When the call ends
-the app keeps the high quality recording if it is complete and contains the other person, and
-otherwise keeps the standard quality one, so turning high quality on cannot cost you a recording.
+the app keeps the high quality recording if it is complete and contains the other person: a short
+"hello" from them is enough. If their side of it is pure digital silence, the capture did not
+work and the standard quality recording is kept instead. If the app cannot tell, it keeps both,
+so turning high quality on cannot cost you a recording.
 
 Some calls arrive as phone calls but are not on the telephony audio, such as Wi-Fi calling on
 some phones. Android runs those in the "in communication" audio mode. Myna leaves the telephony
@@ -432,7 +434,9 @@ lines starting with `high quality:` — Shizuku not running, the call audio coul
 the call was not on the phone's call audio (`on hold` or `stopped` in the log: some call types,
 such as Wi-Fi calling on certain phones, are not routed where the shell user can read them), or
 the capture never heard the other person. In all of these cases the low quality recording is
-kept.
+kept. The line `high quality: finished` shows what the capture contained: for how long each side
+was heard, and for how long the other person's side carried any sound at all (0 ms means the
+capture was dead).
 
 To check whether a phone exposes call audio at all, without installing Shizuku, a debug build
 contains a probe that runs the capture service over adb. Start it during a call:
@@ -456,7 +460,8 @@ it plays a faint tone the way a calling app would and checks that the capture he
   has been tried on very few devices. For internet calls it depends on how the calling app
   plays its audio, so it may work with some apps and not with others.
 - With high quality on, a call can end up with two recordings: when the high quality one
-  started late or dropped out, the complete standard quality recording is kept next to it.
+  started late or dropped out, or the other person was barely heard in it, the complete standard
+  quality recording is kept next to it.
 - The quality shown during a call is what is being captured at that moment. If the high quality
   capture turns out to have missed the other person, the standard quality recording is the one kept.
 - A recording interrupted by a crash or reboot is lost (the .m4a index is written at the end).
